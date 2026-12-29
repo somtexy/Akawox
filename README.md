@@ -126,3 +126,16 @@ pages ran 45–187 database queries (N+1 aggregates).
 - Static CSS/JS cached for a year (URLs are versioned ?v=20261229v10),
   HTML gzip on, templates compiled once in production (cached loader).
 - No migration in v10 — code/static only, existing data untouched.
+
+## v11 Render deploy fix (2026-12-29)
+Render's default Python is now 3.14, and Pillow 11.2.1 has no Python 3.14
+wheel, so the build tried to compile Pillow from source and failed
+("Failed building wheel for Pillow"). Fix: pin Python 3.13.5 — the version
+this project is developed/tested on — in `.python-version` (read by Render
+on every deploy), `runtime.txt`, and `PYTHON_VERSION` in render.yaml.
+No dependency or code changes; Django 5.2.3 and Pillow 11.2.1 both ship
+prebuilt cp313 wheels, so pip installs binaries instead of compiling.
+Redeploy: extract over the project, `git add .`, commit, push — Render
+rebuilds automatically on Python 3.13.5. If a PYTHON_VERSION env var was
+set manually in the Render dashboard, set it to 3.13.5 or delete it (the
+dashboard env var takes precedence over .python-version).

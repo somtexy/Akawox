@@ -615,7 +615,7 @@ class LoadingSpeedTests(TestCase):
         self.assertIn("prefetch",js)                   # hover/touch prefetch
         r=self.client.get(reverse("dashboard"))
         self.assertContains(r,"akawox-splash")         # inline pre-paint skip in base
-        self.assertContains(r,"?v=20261229v10")
+        self.assertContains(r,"?v=20261229v11")
     def test_query_ceilings_stay_flat(self):
         # v9 measured: dashboard 45, wallet 67, group 187 queries (10 members).
         # Ceilings below keep generous headroom while locking out N+1 regressions.
@@ -641,3 +641,24 @@ class LoadingSpeedTests(TestCase):
         from django.conf import settings
         self.assertEqual(settings.WHITENOISE_MAX_AGE,31536000)
         self.assertIn("django.middleware.gzip.GZipMiddleware",settings.MIDDLEWARE)
+
+
+class RenderDeployPinTests(TestCase):
+    """v11: Render default Python 3.14 has no Pillow 11.2.1 wheel (build
+    tried to compile Pillow from source and failed). Pin Python 3.13.5
+    everywhere Render reads, so pip installs prebuilt wheels."""
+    def test_python_313_pinned_for_render(self):
+        from django.conf import settings
+        base = settings.BASE_DIR
+        self.assertEqual((base / ".python-version").read_text().strip(), "3.13.5")
+        self.assertEqual((base / "runtime.txt").read_text().strip(), "python-3.13.5")
+        render_yaml = (base / "render.yaml").read_text()
+        self.assertIn("PYTHON_VERSION", render_yaml)
+        self.assertIn('"3.13.5"', render_yaml)
+    def test_requirements_stay_on_wheel_friendly_pins(self):
+        from django.conf import settings
+        req = (settings.BASE_DIR / "requirements.txt").read_text()
+        # Pillow/Django pins with cp313 manylinux wheels; do not bump to a
+        # version that forces a source build on the pinned interpreter.
+        self.assertIn("Pillow==11.2.1", req)
+        self.assertIn("Django==5.2.3", req)

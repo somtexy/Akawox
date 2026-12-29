@@ -4,7 +4,7 @@
 <meta name="description" content="AkawoX — secure digital ajo group savings with a real wallet. Organizers can't run with your money.">
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="{% static 'img/piggy.svg' %}">
-<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261229v10"></head><body>
+<link rel="stylesheet" href="{% static 'css/app.css' %}?v=20261229v11"></head><body>
 <div id="progress"></div>
 <div id="splash">{% logo_mark "splash-mark" %}<div class="splash-logo">Akawo<span>X</span></div><div class="splash-ring"></div><div class="splash-bar"><i></i></div></div>
 <script>try{if(sessionStorage.getItem("akawox-splash")==="1"){document.getElementById("splash").classList.add("done");document.getElementById("progress").style.opacity="0";}}catch(e){}</script>
@@ -63,4 +63,4 @@
 <a href="{% url 'wallet' %}" class="{% if 'wallet' in request.resolver_match.url_name %}active{% endif %}"><span class="bi">{% icon "wallet" %}</span>Wallet</a>
 <a href="{% url 'notifications' %}"><span class="bi">{% icon "bell" %}</span>Alerts</a>
 </nav>{% endif %}
-<script src="{% static 'js/app.js' %}?v=20261229v10"></script></body></html>
+<script src="{% static 'js/app.js' %}?v=20261229v11"></script></body></html>
