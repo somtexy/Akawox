@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load static %}{% block title %}Log in{% endblock %}{% block content %}
+<div class="card auth stagger"><img src="{% static 'img/piggy.svg' %}" alt="" width="84" height="84" style="border-radius:20px;margin-bottom:14px"><h1 class="page-title" style="margin-top:0">Welcome back</h1>
+<p class="muted">Log in to your groups and wallet.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<div class="field"><label>Username or email</label><input name="username" required autocomplete="username"></div>
+<div class="field"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div>
+<button class="btn lime" style="width:100%" type="submit">Log in →</button></form>
+<p class="row spread small"><a href="{% url 'forgot_password' %}" class="muted">Forgot password?</a>
+<a href="{% url 'signup' %}" style="color:var(--lime);font-weight:800">Create account</a></p></div>{% endblock %}

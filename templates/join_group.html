@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Join group{% endblock %}{% block content %}
+<div class="card auth stagger"><h1 class="page-title" style="margin-top:0">Join a group</h1>
+<p class="muted">Enter the invite code your organizer shared.</p>
+<form method="post">{% csrf_token %}
+<div class="field"><label>Invite code</label><input name="referral_code" required style="text-transform:uppercase;letter-spacing:3px;font-weight:800" placeholder="ABCD1234"></div>
+<button class="btn lime" style="width:100%" type="submit">Join group →</button></form></div>{% endblock %}
