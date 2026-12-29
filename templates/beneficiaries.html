@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Beneficiaries{% endblock %}{% block content %}
+<h1 class="page-title">Beneficiaries</h1><p class="muted">Saved bank accounts and AkawoX users for fast, safe payments.</p>
+{% include "_wallet_tabs.html" %}
+<div class="grid stagger">
+<div class="card"><h3>{% icon "landmark" %} Add bank account</h3>
+<form method="post">{% csrf_token %}<input type="hidden" name="kind" value="bank">
+<div class="field"><label>Nickname</label><input name="name" required placeholder="e.g. My GTBank"></div>
+<div class="field"><label>Bank name</label><input name="bank_name" required placeholder="e.g. GTBank"></div>
+<div class="field"><label>Account number</label><input name="account_number" required inputmode="numeric" placeholder="0123456789"></div>
+<div class="field"><label>Account name</label><input name="account_name" required placeholder="Name on the account"></div>
+<label class="checkline" style="margin-bottom:14px"><input type="checkbox" name="is_default"> Make default withdrawal account</label>
+<button class="btn lime" style="width:100%" type="submit">{% icon "plus" %} Save bank account</button></form></div>
+<div class="card"><h3>{% icon "user-plus" %} Add AkawoX user</h3>
+<form method="post">{% csrf_token %}<input type="hidden" name="kind" value="internal">
+<div class="field"><label>Nickname (optional)</label><input name="name" placeholder="e.g. Mama Ngozi"></div>
+<div class="field"><label>Username or email</label><input name="recipient" required placeholder="e.g. somto"></div>
+<button class="btn" style="width:100%" type="submit">{% icon "plus" %} Save user</button></form>
+<p class="muted small">Saved users appear in Transfer so you never type the wrong username.</p></div>
+</div>
+<section class="section"><h2>Bank accounts</h2><div class="list stagger">{% for b in bank_beneficiaries %}
+<div class="item"><div class="row"><div class="icon">{% icon "landmark" %}</div>
+<div><strong>{{ b.name }}</strong>{% if b.is_default %} <span class="badge green">Default</span>{% endif %}
+<div class="muted small">{{ b.bank_name }} · {{ b.account_number }} · {{ b.account_name }}</div></div></div>
+<div class="mini-actions">
+{% if not b.is_default %}<form method="post" action="{% url 'beneficiary_action' b.id %}">{% csrf_token %}<input type="hidden" name="action" value="default"><button class="btn ghost small" type="submit">Make default</button></form>{% endif %}
+<form method="post" action="{% url 'beneficiary_action' b.id %}" onsubmit="return confirm('Delete this beneficiary?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="icon-btn danger" type="submit" aria-label="Delete">{% icon "trash" %}</button></form>
+</div></div>
+<details class="faq" style="margin:0"><summary>{% icon "pencil" "ic-sm" %} Edit {{ b.name }}</summary>
+<form method="post" action="{% url 'beneficiary_action' b.id %}" style="margin-top:14px">{% csrf_token %}<input type="hidden" name="action" value="edit">
+<div class="row2"><div class="field"><label>Nickname</label><input name="name" value="{{ b.name }}"></div>
+<div class="field"><label>Bank name</label><input name="bank_name" value="{{ b.bank_name }}"></div></div>
+<div class="row2"><div class="field"><label>Account number</label><input name="account_number" value="{{ b.account_number }}"></div>
+<div class="field"><label>Account name</label><input name="account_name" value="{{ b.account_name }}"></div></div>
+<button class="btn small" type="submit">{% icon "save" "ic-sm" %} Save changes</button></form></details>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "landmark" %}</div>No bank accounts saved yet.</div>{% endfor %}</div></section>
+<section class="section"><h2>AkawoX users</h2><div class="list stagger">{% for b in internal_beneficiaries %}
+<div class="item"><div class="row">{% avatar b.recipient_user %}
+<div><strong>{{ b.name }}</strong><div class="muted small">@{{ b.recipient_user.username }}</div></div></div>
+<div class="mini-actions"><a class="btn ghost small" href="{% url 'wallet_transfer' %}">{% icon "send" "ic-sm" %} Send</a>
+<form method="post" action="{% url 'beneficiary_action' b.id %}" onsubmit="return confirm('Delete this beneficiary?')">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="icon-btn danger" type="submit" aria-label="Delete">{% icon "trash" %}</button></form></div></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "users" %}</div>No saved users yet.</div>{% endfor %}</div></section>
+{% endblock %}

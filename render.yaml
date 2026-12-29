@@ -13,3 +13,5 @@ services:
         sync: false
       - key: PAYSTACK_PUBLIC_KEY
         sync: false
+      - key: WALLET_WITHDRAWAL_FEE
+        value: "0"

@@ -1,28 +1,55 @@
-{% extends "base.html" %}{% load static %}{% block title %}Dashboard{% endblock %}{% block content %}
-<h1 class="page-title">Hello, {{ user.username }}</h1>
-<p class="muted">{{ profile.get_role_display }} · {{ memberships|length }} group(s){% if unread %} · {{ unread }} unread alert(s){% endif %}</p>
-<div class="tiles stagger">
-<a class="tile selected" href="{% url 'my_groups' %}"><img src="{% static 'img/group.svg' %}" alt="">Groups</a>
-<a class="tile" href="{% url 'wallet' %}"><img src="{% static 'img/wallet.svg' %}" alt="">Wallet</a>
-<a class="tile" href="{% url 'create_group' %}"><img src="{% static 'img/piggy.svg' %}" alt="">Create</a>
-<a class="tile" href="{% url 'notifications' %}"><img src="{% static 'img/bell.svg' %}" alt="">Alerts</a>
-</div><div class="grid stagger">
-<div class="card"><div class="label">Total contributed</div><div class="stat" data-count="{{ contributed }}">₦{{ contributed|floatformat:0 }}</div><span class="badge green">Confirmed</span></div>
-<div class="card"><div class="label">Total withdrawn</div><div class="stat" data-count="{{ withdrawn }}">₦{{ withdrawn|floatformat:0 }}</div><span class="badge">Approved payouts</span></div>
+{% extends "base.html" %}{% load icons %}{% block title %}Dashboard{% endblock %}{% block content %}
+<div class="row" style="gap:16px">{% avatar user "avatar-lg" %}<div><h1 class="page-title" style="margin:0">Hello, {{ user.username }}</h1>
+<p class="muted">{{ profile.get_role_display }} · Tier {{ profile.kyc_tier }} · {{ memberships|length }} group(s){% if unread %} · {{ unread }} unread alert(s){% endif %}</p></div></div>
+<section class="wallet-hero stagger">
+<div class="row spread"><span class="label">Wallet balance</span><a href="{% url 'wallet' %}" style="font-weight:800;color:#fff">Open wallet {% icon "chevron-right" "ic-sm" %}</a></div>
+<div class="balance" data-count="{{ summary.balance }}">₦{{ summary.balance|floatformat:0 }}</div>
+<div class="sub">Committed in groups ₦{{ summary.committed|floatformat:0 }} · This month +₦{{ summary.month_in|floatformat:0 }} / −₦{{ summary.month_out|floatformat:0 }}</div>
+</section>
+<div class="quick stagger">
+<a href="{% url 'wallet_deposit' %}"><span class="q-ic">{% icon "plus" %}</span>Deposit</a>
+<a href="{% url 'wallet_withdraw' %}"><span class="q-ic">{% icon "landmark" %}</span>Withdraw</a>
+<a href="{% url 'wallet_transfer' %}"><span class="q-ic">{% icon "send" %}</span>Transfer</a>
+<a class="alt" href="{% url 'create_group' %}"><span class="q-ic">{% icon "users" %}</span>New group</a>
+</div>
+{% if staff_pending %}<div class="notice" style="margin-bottom:14px">{% icon "clipboard-list" %}<div><strong>{{ staff_pending }} admin approval(s) waiting.</strong> <a href="{% url 'approvals' %}" style="text-decoration:underline;font-weight:800">Review now</a></div></div>{% endif %}
+{% if organizer_pending %}<div class="notice amber" style="margin-bottom:14px">{% icon "clock" %}<div><strong>{{ organizer_pending }} organizer action(s) waiting</strong> — contributions, withdrawals or reports in your groups need a decision.</div></div>{% endif %}
+<div class="grid stagger">
+<div class="card"><div class="label">Total contributed</div><div class="stat">₦{{ contributed|floatformat:0 }}</div><span class="badge green">Confirmed</span></div>
+<div class="card"><div class="label">Paid back to you</div><div class="stat">₦{{ withdrawn|floatformat:0 }}</div><span class="badge">Group withdrawals</span></div>
 <div class="card"><div class="label">Pending actions</div><div class="stat">{{ pending_count }}</div><span class="badge amber">Needs attention</span></div>
 </div>
-<div class="row" style="margin-top:20px"><a class="btn lime" href="{% url 'create_group' %}">＋ Create group</a>
-<a class="btn ghost" href="{% url 'join_group' %}">Join with code</a></div>
+{% if organizer_earnings %}<section class="section"><div class="card"><h3>{% icon "hand-coins" %} Organizer earnings</h3>
+<p class="muted" style="margin:0">You have earned <strong>₦{{ organizer_earnings|floatformat:2 }}</strong> from the 1.5% organizer fee on payouts in your groups. It is credited to your wallet at each payout.</p></div></section>{% endif %}
+{% if upcoming_sessions %}<section class="section"><h2>{% icon "calendar" %} Upcoming payout sessions</h2>
+<div class="list stagger">{% for u in upcoming_sessions %}
+<a class="item" href="{% url 'group_detail' u.group.id %}"><div class="row"><div class="icon lime">{% icon "piggy-bank" %}</div>
+<div><strong>{{ u.group.group_name }}</strong> · Traditional Akawo Savings
+<div class="muted small">Session {{ u.session }} · Payout {{ u.date|date:"d M Y" }}{% if u.time %} at {{ u.time|time:"H:i" }}{% endif %} · You saved ₦{{ u.saved|floatformat:2 }} · You receive ₦{{ u.preview.net|floatformat:2 }} after 2% fees</div></div></div>
+<span class="btn lime small">Save more</span></a>{% endfor %}</div></section>{% endif %}
+{% if next_turn %}<section class="section"><div class="card"><h3>{% icon "trophy" %} Your next payout turn</h3>
+<p class="muted" style="margin:0">{% if next_turn.turns == 0 %}<strong style="color:var(--lime)">This cycle is your turn</strong> in {{ next_turn.group.group_name }}.{% else %}In <strong>{{ next_turn.turns }} cycle(s)</strong> in {{ next_turn.group.group_name }} (around {{ next_turn.date|date:"d M Y" }}).{% endif %}
+Pot if everyone pays: <strong>₦{{ next_turn.pot|floatformat:0 }}</strong> gross, minus 2% fees at payout.</p></div></section>{% endif %}
+{% if upcoming %}<section class="section"><h2>{% icon "calendar" %} Upcoming contributions</h2>
+<div class="list stagger">{% for u in upcoming %}
+<a class="item" href="{% url 'group_detail' u.group.id %}"><div class="row"><div class="icon {% if u.late %}plain{% endif %}">{% icon "clock" %}</div>
+<div><strong>₦{{ u.due|floatformat:0 }} due</strong> · {{ u.group.group_name }}
+<div class="muted small">Cycle {{ u.group.current_cycle }} · Due {{ u.due_date|date:"d M Y" }}{% if u.late %} · <span style="color:var(--red);font-weight:700">Late</span>{% endif %}</div></div></div>
+<span class="btn lime small">Pay</span></a>{% endfor %}</div></section>{% endif %}
+<div class="row" style="margin-top:20px"><a class="btn lime" href="{% url 'create_group' %}">{% icon "plus" %} Create group</a>
+<a class="btn ghost" href="{% url 'join_group' %}">{% icon "users" %} Join with code</a></div>
 <section class="section"><h2>My groups</h2>
 {% if memberships %}<div class="list stagger">{% for m in memberships %}
-<a class="item" href="{% url 'group_detail' m.group.id %}"><div class="row"><div class="icon"><img src="{% static 'img/group.svg' %}" alt=""></div>
-<div><strong>{{ m.group.group_name }}</strong><div class="muted small">₦{{ m.group.contribution_amount|floatformat:0 }} {{ m.group.contribution_cycle }} · {{ m.group.member_count }} members</div></div></div>
+<a class="item" href="{% url 'group_detail' m.group.id %}"><div class="row"><div class="icon">{% icon "users" %}</div>
+<div><strong>{{ m.group.group_name }}</strong><div class="muted small">{{ m.group.get_group_type_display }} · {% if m.group.is_traditional %}from ₦{{ m.group.minimum_amount|floatformat:0 }} {{ m.group.contribution_cycle }} · Session {{ m.group.current_session }}{% else %}₦{{ m.group.contribution_amount|floatformat:0 }} {{ m.group.contribution_cycle }} · Cycle {{ m.group.current_cycle }}{% endif %} · {{ m.group.member_count }} members</div></div></div>
 <div style="text-align:right"><strong>₦{{ m.group.wallet_balance|floatformat:0 }}</strong><div class="muted small">group wallet</div></div></a>
-{% endfor %}</div>{% else %}<div class="card empty"><img src="{% static 'img/piggy.svg' %}" alt="">No groups yet.<br>Create your first akawo group or join one with an invite code.</div>{% endif %}
+{% endfor %}</div>{% else %}<div class="card empty"><div class="empty-ic">{% icon "users" %}</div>No groups yet.<br>Create your first akawo group or join one with an invite code.</div>{% endif %}
 </section>
 <section class="section"><h2>Recent activity</h2>
-{% if recent %}<div class="list">{% for t in recent %}<div class="item"><div><strong>{{ t.get_transaction_type_display }}</strong>
-<div class="muted small">{{ t.group.group_name|default:"" }} · {{ t.created_at|date:"d M Y, H:i" }}</div></div>
-<strong>₦{{ t.amount|floatformat:0 }}</strong></div>{% endfor %}</div>
-{% else %}<div class="skeleton" style="height:64px"></div><p class="muted small">No transactions yet — your activity will appear here.</p>{% endif %}
+{% if recent %}<div class="list">{% for t in recent %}<a class="item" href="{% url 'transaction_detail' t.id %}">
+<div class="row"><div class="icon {% if t.direction == 'in' %}lime{% else %}plain{% endif %}">{% if t.direction == 'in' %}{% icon "arrow-down-left" %}{% else %}{% icon "arrow-up-right" %}{% endif %}</div>
+<div><strong>{{ t.get_transaction_type_display }}</strong>
+<div class="muted small">{{ t.description }} · {{ t.created_at|date:"d M Y, H:i" }}</div></div></div>
+<span class="{% if t.direction == 'in' %}amount-in{% else %}amount-out{% endif %}">{% if t.direction == 'in' %}+{% else %}−{% endif %}₦{{ t.amount|floatformat:0 }}</span></a>{% endfor %}</div>
+{% else %}<div class="card empty"><div class="empty-ic">{% icon "receipt" %}</div>No transactions yet — deposit into your wallet to get started.</div>{% endif %}
 </section>{% endblock %}

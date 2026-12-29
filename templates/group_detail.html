@@ -1,66 +1,138 @@
-{% extends "base.html" %}{% block title %}{{ group.group_name }}{% endblock %}{% block content %}
-<p style="margin-top:26px"><a class="muted" href="{% url 'my_groups' %}">← My groups</a></p>
+{% extends "base.html" %}{% load icons %}{% block title %}{{ group.group_name }}{% endblock %}{% block content %}
+<p style="margin-top:26px"><a class="muted" href="{% url 'my_groups' %}">{% icon "arrow-left" "ic-sm" %} My groups</a></p>
 <div class="row spread"><div><h1 class="page-title" style="margin-top:4px">{{ group.group_name }}</h1>
 <p class="muted">{{ group.description|default:"Group savings, recorded openly." }}</p></div>
-<span class="badge">{% if is_organizer %}You organize this group{% else %}Contributor{% endif %}</span></div>
+<span class="badge">{% if is_organizer %}You organize this group{% else %}Contributor{% endif %}</span> <span class="badge green">{{ group.get_group_type_display }}</span></div>
+<section class="section">{% include "_group_type_explain.html" %}</section>
 <div class="grid stagger" style="margin-top:18px">
-<div class="card"><div class="label">Group wallet</div><div class="stat" data-count="{{ group.wallet_balance }}">₦{{ group.wallet_balance|floatformat:0 }}</div><span class="badge green">Collected − withdrawn</span></div>
-<div class="card"><div class="label">Contribution</div><div class="stat">₦{{ group.contribution_amount|floatformat:0 }}</div><span class="badge">{{ group.contribution_cycle|title }}</span></div>
-<div class="card"><div class="label">Members</div><div class="stat">{{ group.member_count }}</div><span class="muted small">{{ group.withdrawal_schedule|default:"Payout schedule set by organizer" }}</span></div>
+<div class="card"><div class="label">Group wallet</div><div class="stat" data-count="{{ group.wallet_balance }}">₦{{ group.wallet_balance|floatformat:0 }}</div><span class="badge green">Collected − paid out</span></div>
+<div class="card"><div class="label">{% if group.is_traditional %}Session {{ group.current_session }} savings{% else %}Cycle {{ group.current_cycle }} collection{% endif %}</div>
+<div class="stat" style="font-size:26px">₦{{ group.collected_this_cycle|floatformat:0 }} <span class="muted" style="font-size:16px">/ ₦{{ group.expected_this_cycle|floatformat:0 }}</span></div>
+<div class="progress"><i style="width:{{ group.collection_rate|default:0 }}%"></i></div>
+<span class="muted small">{% if group.is_traditional %}Minimum ₦{{ group.minimum_amount|floatformat:0 }} {{ group.contribution_cycle }} · missed days allowed{% else %}{{ group.collection_rate|default:0 }}% collected · ₦{{ group.contribution_amount|floatformat:0 }} {{ group.contribution_cycle }} each{% endif %}</span></div>
+<div class="card"><div class="label">Next payout</div>
+{% if group.is_traditional %}<div class="stat" style="font-size:26px">{{ group.next_session_payout_date|date:"d M Y" }}{% if group.payout_time %} · {{ group.payout_time|time:"H:i" }}{% endif %}</div>
+<span class="muted small">{{ group.payout_frequency|title }} payout session {{ group.current_session }} · everyone receives their own savings minus 2% fees</span>
+{% else %}<div class="row">{% if next_member %}{% avatar next_member.user %}{% endif %}<div class="stat" style="font-size:26px">{% if next_member %}{{ next_member.user.username }}{% else %}—{% endif %}</div></div>
+<span class="muted small">{{ group.next_payout_date|date:"d M Y" }} · Pot ₦{{ group.payout_pot|floatformat:0 }} if everyone pays · net ₦{{ group.payout_pot_breakdown.net|floatformat:0 }} after 2% fees</span>{% endif %}</div>
 </div>
+{% if me %}<div class="notice" style="margin-top:16px">{% icon "target" %}<div>
+{% if group.is_traditional %}You have saved <strong>₦{{ me.savings_this_session|floatformat:0 }}</strong> this session.
+If payout ran now: organizer fee ₦{{ session_preview.organizer_fee|floatformat:2 }}, AkawoX fee ₦{{ session_preview.platform_fee|floatformat:2 }}, <strong>you receive ₦{{ session_preview.net|floatformat:2 }}</strong>.
+Save any amount from ₦{{ group.minimum_amount|floatformat:0 }} {{ group.contribution_cycle }}; missed days are allowed.
+{% else %}{% if me.cycles_until_turn == 0 %}<strong>This cycle is your payout turn.</strong> Keep contributions coming in.
+{% else %}Your payout position is <strong>{{ me.payout_position|default:"—" }}</strong> — your turn is in <strong>{{ me.cycles_until_turn }} cycle(s)</strong>.{% endif %}
+{% if me.due_this_cycle > 0 %} You still owe <strong>₦{{ me.due_this_cycle|floatformat:0 }}</strong> this cycle (due {{ group.contribution_due_date|date:"d M Y" }}, {{ group.grace_days }}-day grace).{% else %} You have paid this cycle in full.{% endif %}{% endif %}
+</div></div>{% endif %}
+{% if announcements %}<section class="section"><h2>{% icon "megaphone" %} Announcements</h2>
+<div class="list stagger">{% for a in announcements %}<div class="item"><div class="row">{% avatar a.author "avatar-sm" %}<div>
+<strong>{{ a.title }}</strong><div class="muted small">{{ a.body }}</div>
+<div class="muted small">{{ a.author.username }} · {{ a.created_at|date:"d M, H:i" }}</div></div></div></div>{% endfor %}</div></section>{% endif %}
 <section class="section"><div class="card"><div class="label">Invite code — share with members</div>
 <div class="code" style="margin:12px 0">{{ group.referral_code }}</div>
-<button class="btn ghost small" data-copy="{{ group.referral_code }}">Copy code</button>
-{% if is_organizer %}<form method="post" action="{% url 'send_reminder' group.id %}" style="display:inline">{% csrf_token %}<button class="btn small" type="submit">🔔 Remind members</button></form>{% endif %}
+<div class="row"><button class="btn ghost small" data-copy="{{ group.referral_code }}">{% icon "copy" "ic-sm" %} Copy code</button>
+{% if is_organizer %}<form method="post" action="{% url 'send_reminder' group.id %}">{% csrf_token %}<button class="btn small" type="submit">{% icon "bell" "ic-sm" %} Remind members who owe</button></form>{% endif %}
+<a class="btn ghost small" href="{% url 'group_report' group.id %}">{% icon "chart" "ic-sm" %} Reports</a>
+<a class="btn ghost small" href="{% url 'group_statement_csv' group.id %}">{% icon "download" "ic-sm" %} Statement CSV</a></div>
 </div></section>
 <div class="grid" style="margin-top:16px">
-<div class="card"><h3>💳 Contribute</h3>
+<div class="card"><h3>{% icon "hand-coins" %} Contribute</h3>
 <form method="post" action="{% url 'contribute' group.id %}">{% csrf_token %}
-<div class="field"><label>Amount (₦)</label><input name="amount" type="number" min="1" step="0.01" value="{{ group.contribution_amount }}"></div>
+<div class="field"><label>Amount (₦){% if group.is_traditional %} — minimum ₦{{ group.minimum_amount|floatformat:0 }}, any amount above is welcome{% endif %}</label><input name="amount" type="number" min="{% if group.is_traditional %}{{ group.minimum_amount }}{% else %}1{% endif %}" step="0.01" value="{{ group.contribution_amount }}"></div>
 {% if is_organizer %}<div class="field"><label>Paying for</label><select name="member_id">{% for m in members %}<option value="{{ m.id }}">{{ m.user.username }}{% if m.user == user %} (me){% endif %}</option>{% endfor %}</select></div>{% endif %}
 <div class="field"><label>Method</label><select name="method">
+<option value="wallet">AkawoX wallet — instant (balance ₦{{ wallet_balance|floatformat:0 }})</option>
 {% if paystack_ready %}<option value="paystack">Pay online (Paystack{% if paystack_mode == 'test' %} sandbox{% endif %})</option>{% endif %}
 <option value="manual">Cash / bank transfer{% if not is_organizer %} — organizer confirms{% endif %}</option></select></div>
-<div class="field"><label>Note (optional)</label><input name="note" placeholder="e.g. March contribution"></div>
-<button class="btn lime" style="width:100%" type="submit">Contribute →</button></form>
-{% if not paystack_ready %}<p class="muted small">Online payment is off until Paystack keys are added in Render env. Cash/transfer works now.</p>{% endif %}</div>
-<div class="card"><h3>🏦 Request withdrawal</h3>
+<div class="field"><label>Note (optional)</label><input name="note" placeholder="e.g. Cycle {{ group.current_cycle }} contribution"></div>
+<button class="btn lime" style="width:100%" type="submit">Contribute {% icon "arrow-right" "ic-sm" %}</button></form>
+<p class="muted small">{% if group.is_traditional %}Save {{ group.contribution_cycle }} when you can; missed days are allowed with no penalty. Payout {{ group.payout_frequency }}, next {{ group.next_session_payout_date|date:"d M Y" }}{% if group.payout_time %} at {{ group.payout_time|time:"H:i" }}{% endif %}.{% else %}Due {{ group.contribution_due_date|date:"d M Y" }} with {{ group.grace_days }}-day grace{% if group.late_penalty_enabled %}. Late penalty ₦{{ group.late_penalty_amount|floatformat:0 }} is recorded, never auto-charged{% endif %}.{% endif %}</p></div>
+<div class="card"><h3>{% icon "landmark" %} Request withdrawal</h3>
 <form method="post" action="{% url 'request_withdrawal' group.id %}">{% csrf_token %}
 <div class="field"><label>Amount (₦)</label><input name="amount" type="number" min="1" step="0.01" required placeholder="0"></div>
 <div class="field"><label>Reason</label><input name="note" placeholder="e.g. My payout turn"></div>
 <button class="btn" style="width:100%" type="submit">Request withdrawal</button></form>
-<p class="muted small">Approved payouts are sent to the bank details in your Settings. Add them first.</p></div>
-</div>
-<section class="section"><h2>Members</h2><div class="list stagger">{% for m in members %}
-<div class="item"><div class="row"><div class="avatar">{{ m.user.username|first|upper }}</div>
+<p class="muted small">Approved withdrawals are credited to your AkawoX wallet. From there you withdraw to your bank.</p>
+{% if is_organizer %}<hr style="border-color:var(--line);margin:18px 0">
+{% if group.is_traditional %}
+<h3>{% icon "trophy" %} Run payout session {{ group.current_session }}</h3>
+<p class="muted small">Every member receives their own total savings for this session, minus organizer 1.5% + AkawoX 0.5%. Session savings so far: <strong>₦{{ group.collected_this_session|floatformat:2 }}</strong>. Next payout date: {{ group.next_session_payout_date|date:"d M Y" }}{% if group.payout_time %} at {{ group.payout_time|time:"H:i" }}{% endif %}.</p>
+<div class="list">{% for m in members %}{% if m.savings_this_session > 0 %}<div class="item"><div class="row">{% avatar m.user "avatar-sm" %}<div><strong>{{ m.user.username }}</strong><div class="muted small">Saved ₦{{ m.savings_this_session|floatformat:2 }} · fees ₦{{ m.session_fee_preview.total_fee|floatformat:2 }} · receives ₦{{ m.session_fee_preview.net|floatformat:2 }}</div></div></div></div>{% endif %}{% endfor %}</div>
+<form method="post" action="{% url 'run_payout_session' group.id %}" onsubmit="return confirm('Run payout session {{ group.current_session }} for everyone and start the next session?')" style="margin-top:12px">{% csrf_token %}
+<button class="btn indigo" style="width:100%" type="submit">{% icon "trophy" %} Pay everyone &amp; start next session</button></form>
+{% else %}
+<h3>{% icon "trophy" %} Record cycle payout</h3>
+<p class="muted small">Pay this cycle's collected pot to <strong>{% if next_member %}{{ next_member.user.username }}{% endif %}</strong> (next in rotation), minus organizer 1.5% + AkawoX 0.5%. It credits their wallet and starts cycle {{ group.current_cycle|add:1 }}.</p>
+<form method="post" action="{% url 'record_payout' group.id %}" onsubmit="return confirm('Record payout to {% if next_member %}{{ next_member.user.username }}{% endif %} and start the next cycle?')">{% csrf_token %}
+<div class="field"><label>Gross pot amount (₦) — collected this cycle: ₦{{ group.collected_this_cycle|floatformat:0 }}</label>
+<input name="amount" type="number" min="1" step="0.01" value="{{ group.collected_this_cycle }}"></div>
+<p class="muted small">Example: pot ₦50,000 → organizer ₦750 + AkawoX ₦250 → collector receives ₦49,000.</p>
+<button class="btn indigo" style="width:100%" type="submit">{% icon "trophy" %} Pay pot &amp; start next cycle</button></form>
+{% endif %}{% endif %}
+</div></div>
+<section class="section"><h2>{% icon "repeat" %} {% if group.is_traditional %}Members &amp; session savings{% else %}Payout rotation{% endif %}</h2>
+<div class="list stagger">{% for m in members %}
+<div class="item"><div class="row"><span class="pos {% if next_member and m.id == next_member.id %}next{% endif %}">{{ forloop.counter }}</span>
+{% avatar m.user %}
 <div><strong>{{ m.user.username }}</strong>{% if m.user == group.organizer %} <span class="badge">Organizer</span>{% endif %}
-<div class="muted small">Contributed ₦{{ m.total_contributed|floatformat:0 }} · Withdrawn ₦{{ m.total_withdrawn|floatformat:0 }}</div></div></div>
-{% if is_organizer and m.user != user %}<form method="post" action="{% url 'remove_member' group.id m.id %}">{% csrf_token %}<button class="btn danger small" type="submit">Remove</button></form>{% endif %}
-</div>{% endfor %}</div></section>
+{% if next_member and m.id == next_member.id %} <span class="badge green">Next payout</span>{% endif %}
+{% if m.is_late_this_cycle %} <span class="badge red">Late this cycle</span>{% endif %}
+<div class="muted small">Contributed ₦{{ m.total_contributed|floatformat:0 }} · Paid out ₦{{ m.total_withdrawn|floatformat:0 }} ·
+{% if group.is_traditional %}Saved this session ₦{{ m.savings_this_session|floatformat:0 }} · receives ₦{{ m.session_fee_preview.net|floatformat:2 }} after fees{% else %}This cycle {% if m.due_this_cycle > 0 %}owes ₦{{ m.due_this_cycle|floatformat:0 }}{% else %}paid in full{% endif %}{% endif %} ·
+Reliability {% if m.reliability_score is not None %}{{ m.reliability_score }}%{% else %}no history yet{% endif %}</div></div></div>
+<div class="mini-actions">
+{% if is_organizer %}
+<form method="post" action="{% url 'rotation_move' group.id m.id %}">{% csrf_token %}<input type="hidden" name="direction" value="up"><button class="icon-btn" type="submit" aria-label="Move up">{% icon "arrow-up" %}</button></form>
+<form method="post" action="{% url 'rotation_move' group.id m.id %}">{% csrf_token %}<input type="hidden" name="direction" value="down"><button class="icon-btn" type="submit" aria-label="Move down">{% icon "arrow-down" %}</button></form>
+{% if m.user != user %}<form method="post" action="{% url 'remove_member' group.id m.id %}" onsubmit="return confirm('Remove this member?')">{% csrf_token %}<button class="btn danger small" type="submit">Remove</button></form>{% endif %}
+{% endif %}</div></div>{% endfor %}</div>
+{% if group.is_traditional %}<p class="muted small">Everyone receives their own savings at payout time. Missed days are allowed; saving more simply means receiving more.</p>{% else %}<p class="muted small">Reliability = on-time confirmed contributions ÷ all confirmed contributions. Rotation order is the ajo turn order; the organizer can reorder it before a payout. Best done with people you know and people close to you.</p>{% endif %}</section>
+{% if is_organizer %}<section class="section"><div class="card"><h3>{% icon "megaphone" %} Post announcement</h3>
+<form method="post" action="{% url 'create_announcement' group.id %}">{% csrf_token %}
+<div class="field"><label>Title</label><input name="title" required placeholder="e.g. Payout moves to Friday"></div>
+<div class="field"><label>Message</label><textarea name="body" rows="3" required placeholder="Tell the group what changed and why."></textarea></div>
+<button class="btn" type="submit">{% icon "send" %} Post &amp; notify members</button></form></div></section>{% endif %}
 <section class="section"><h2>Contributions</h2>
 {% if contribs %}<div class="list">{% for c in contribs %}<div class="item">
-<div><strong>₦{{ c.amount|floatformat:0 }}</strong> · {{ c.member.user.username }}
-<div class="muted small">{{ c.get_method_display }} · {{ c.created_at|date:"d M Y, H:i" }}{% if c.note %} · {{ c.note }}{% endif %}</div></div>
+<div class="row">{% avatar c.member.user "avatar-sm" %}<div><strong>₦{{ c.amount|floatformat:0 }}</strong> · {{ c.member.user.username }}
+<div class="muted small">{{ c.get_method_display }} · Cycle {{ c.cycle_number }} · {{ c.created_at|date:"d M Y, H:i" }}{% if c.is_late %} · <span style="color:var(--amber);font-weight:700">Late</span>{% endif %}{% if c.note %} · {{ c.note }}{% endif %} · {{ c.reference }}</div>
+{% if c.penalty_status != 'none' %}<div class="muted small">Penalty ₦{{ c.penalty_amount|floatformat:0 }} — {{ c.get_penalty_status_display }}</div>{% endif %}</div></div>
 <div class="row"><span class="badge {% if c.status == 'completed' %}green{% elif c.status == 'pending' %}amber{% else %}red{% endif %}">{{ c.get_status_display }}</span>
-{% if is_organizer and c.status == 'pending' %}<form method="post" action="{% url 'decide_contribution' c.id %}">{% csrf_token %}
+{% if is_organizer and c.status == 'pending' %}<form method="post" action="{% url 'decide_contribution' c.id %}" class="row">{% csrf_token %}
 <button class="btn lime small" name="decision" value="approve" type="submit">Confirm</button>
-<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form>{% endif %}</div>
-</div>{% endfor %}</div>{% else %}<div class="card empty">No contributions yet.</div>{% endif %}</section>
+<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form>{% endif %}
+{% if is_organizer and c.penalty_status == 'recorded' %}<form method="post" action="{% url 'decide_penalty' c.id %}" class="row">{% csrf_token %}
+<button class="btn ghost small" name="decision" value="waive" type="submit">Waive penalty</button>
+<button class="btn small" name="decision" value="paid" type="submit">Penalty paid</button></form>{% endif %}</div>
+</div>{% endfor %}</div>{% else %}<div class="card empty"><div class="empty-ic">{% icon "hand-coins" %}</div>No contributions yet.</div>{% endif %}</section>
+<section class="section"><h2>Payout history</h2>
+{% if payouts %}<div class="list">{% for p in payouts %}<div class="item">
+<div class="row">{% avatar p.member.user "avatar-sm" %}<div><strong>₦{{ p.amount|floatformat:0 }}</strong> · {{ p.member.user.username }}
+<div class="muted small">{% if p.session_number %}Session {{ p.session_number }}{% else %}Cycle {{ p.cycle_number }}{% endif %} · {{ p.paid_at|date:"d M Y, H:i" }} · {{ p.reference }}{% if p.gross_amount %}<br>Gross ₦{{ p.gross_amount|floatformat:2 }} − organizer fee ₦{{ p.organizer_fee|floatformat:2 }} − AkawoX fee ₦{{ p.platform_fee|floatformat:2 }} = received ₦{{ p.amount|floatformat:2 }}{% endif %}</div></div></div>
+<span class="badge green">{{ p.get_status_display }}</span></div>{% endfor %}</div>
+{% else %}<div class="card empty"><div class="empty-ic">{% icon "trophy" %}</div>No payouts yet. The first pot goes to {% if next_member %}{{ next_member.user.username }}{% else %}the first member{% endif %}.</div>{% endif %}</section>
+{% if sessions %}<section class="section"><h2>Payout sessions</h2><div class="list">{% for s in sessions %}
+<div class="item"><div><strong>Session {{ s.session_number }}</strong><div class="muted small">{{ s.created_at|date:"d M Y, H:i" }} · {{ s.reference }}<br>
+Gross ₦{{ s.gross_total|floatformat:2 }} · organizer fees ₦{{ s.organizer_fee_total|floatformat:2 }} · AkawoX fees ₦{{ s.platform_fee_total|floatformat:2 }} · members received ₦{{ s.net_total|floatformat:2 }}</div></div>
+<span class="badge green">{{ s.get_status_display }}</span></div>{% endfor %}</div></section>{% endif %}
 <section class="section"><h2>Withdrawals</h2>
 {% if withdrawals %}<div class="list">{% for w in withdrawals %}<div class="item">
-<div><strong>₦{{ w.amount|floatformat:0 }}</strong> · {{ w.member.user.username }}
-<div class="muted small">{{ w.created_at|date:"d M Y, H:i" }}{% if w.note %} · {{ w.note }}{% endif %}</div></div>
-<div class="row"><span class="badge {% if w.status == 'approved' %}green{% elif w.status == 'pending' %}amber{% else %}red{% endif %}">{{ w.get_status_display }}</span>
-{% if is_organizer and w.status == 'pending' %}<form method="post" action="{% url 'decide_withdrawal' w.id %}">{% csrf_token %}
-<button class="btn lime small" name="decision" value="approve" type="submit">Approve</button>
-<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form>{% endif %}</div>
-</div>{% endfor %}</div>{% else %}<div class="card empty">No withdrawal requests yet.</div>{% endif %}</section>
-{% if is_organizer and reports %}<section class="section"><h2>Reports</h2><div class="list">{% for r in reports %}
-<div class="item"><div><strong>{{ r.contributor.username }}</strong><div class="muted small">{{ r.message }}</div></div>
+<div class="row">{% avatar w.member.user "avatar-sm" %}<div><strong>₦{{ w.amount|floatformat:0 }}</strong> · {{ w.member.user.username }}
+<div class="muted small">{{ w.created_at|date:"d M Y, H:i" }}{% if w.note %} · {{ w.note }}{% endif %}</div></div></div>
+<div class="row"><span class="badge {% if w.status == 'approved' or w.status == 'paid' %}green{% elif w.status == 'pending' %}amber{% else %}red{% endif %}">{{ w.get_status_display }}</span>
+{% if is_organizer and w.status == 'pending' %}<form method="post" action="{% url 'decide_withdrawal' w.id %}" class="row">{% csrf_token %}
+<button class="btn lime small" name="decision" value="approve" type="submit">Approve to wallet</button>
+<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form>{% endif %}
+{% if w.member.user == user and w.status == 'pending' %}<form method="post" action="{% url 'cancel_group_withdrawal' w.id %}">{% csrf_token %}
+<button class="btn danger small" type="submit">Cancel</button></form>{% endif %}</div>
+</div>{% endfor %}</div>{% else %}<div class="card empty"><div class="empty-ic">{% icon "landmark" %}</div>No withdrawal requests yet.</div>{% endif %}</section>
+{% if group.rules %}<section class="section"><div class="card"><h3>{% icon "scale" %} Group rules</h3><p class="muted">{{ group.rules|linebreaksbr }}</p></div></section>{% endif %}
+{% if is_organizer and reports %}<section class="section"><h2>{% icon "flag" %} Reports</h2><div class="list">{% for r in reports %}
+<div class="item"><div class="row">{% avatar r.contributor "avatar-sm" %}<div><strong>{{ r.contributor.username }}</strong><div class="muted small">{{ r.message }}</div></div></div>
 {% if not r.is_resolved %}<form method="post" action="{% url 'resolve_report' r.id %}">{% csrf_token %}<button class="btn ghost small" type="submit">Resolve</button></form>{% else %}<span class="badge green">Resolved</span>{% endif %}
 </div>{% endfor %}</div></section>{% endif %}
-<section class="section"><div class="card"><h3>⚠️ Report a problem</h3>
+<section class="section"><div class="card"><h3>{% icon "flag" %} Report a problem</h3>
 <form method="post" action="{% url 'report_group' group.id %}">{% csrf_token %}
-<div class="field"><textarea name="message" rows="3" required placeholder="Tell us what happened. Reports are recorded."></textarea></div>
-<button class="btn ghost" type="submit">Send report</button></form></div></section>
+<div class="field"><textarea name="message" rows="3" required placeholder="Tell us what happened. Reports are recorded and visible to the organizer and platform admin."></textarea></div>
+<button class="btn ghost" type="submit">{% icon "send" %} Send report</button></form></div></section>
 {% endblock %}

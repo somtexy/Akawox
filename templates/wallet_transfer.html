@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Transfer{% endblock %}{% block content %}
+<h1 class="page-title">Transfer</h1><p class="muted">Send wallet money to another AkawoX user instantly. Balance <strong>₦{{ summary.balance|floatformat:2 }}</strong> · Daily limit ₦{{ transfer_limit|floatformat:0 }} (used ₦{{ transfer_used|floatformat:0 }}) · Fee {% if fee %}₦{{ fee|floatformat:2 }}{% else %}₦0{% endif %}</p>
+{% include "_wallet_tabs.html" %}
+{% if not profile.has_pin %}<div class="notice amber" style="margin-bottom:16px">{% icon "lock" %}<div><strong>Set your transaction PIN first.</strong> <a href="{% url 'wallet_security' %}" style="text-decoration:underline;font-weight:800">Go to Security</a></div></div>{% endif %}
+<div class="card stagger" style="max-width:560px"><h3>{% icon "send" %} Send money</h3>
+<form method="post">{% csrf_token %}
+{% if beneficiaries %}<div class="field"><label>Saved beneficiary</label><select name="beneficiary_id">
+<option value="">— Enter username/email below —</option>
+{% for b in beneficiaries %}<option value="{{ b.id }}">{{ b.name }} (@{{ b.recipient_user.username }})</option>{% endfor %}
+</select></div>{% endif %}
+<div class="field"><label>Recipient username or email</label><input name="recipient" placeholder="e.g. somto"></div>
+<div class="field"><label>Amount (₦)</label><input name="amount" type="number" min="1" step="0.01" required placeholder="2000"></div>
+<div class="field"><label>Note (optional)</label><input name="note" placeholder="e.g. For this month's akawo"></div>
+<div class="field"><label>Transaction PIN</label><input name="pin" class="pin-input" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" autocomplete="off"></div>
+<button class="btn lime" style="width:100%" type="submit">{% icon "send" %} Send now</button></form>
+<p class="muted small">Transfers are instant and cannot be reversed by you. Double-check the username before sending.</p></div>
+<section class="section"><h2>Transfer history</h2><div class="list stagger">{% for t in transfers %}
+<div class="item"><div class="row">{% if t.recipient == user %}{% avatar t.sender %}{% else %}{% avatar t.recipient %}{% endif %}
+<div><strong>{% if t.recipient == user %}Received from {{ t.sender.username }}{% else %}Sent to {{ t.recipient.username }}{% endif %}</strong>
+<div class="muted small">{{ t.created_at|date:"d M Y, H:i" }} · {{ t.reference }}{% if t.note %} · {{ t.note }}{% endif %}</div></div></div>
+<span class="{% if t.recipient == user %}amount-in{% else %}amount-out{% endif %}">{% if t.recipient == user %}+{% else %}−{% endif %}₦{{ t.amount|floatformat:0 }}</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "send" %}</div>No transfers yet.</div>{% endfor %}</div></section>
+{% endblock %}

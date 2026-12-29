@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Receipt{% endblock %}{% block content %}
+<p style="margin-top:26px"><a class="muted" href="{% url 'transactions' %}">{% icon "arrow-left" "ic-sm" %} History</a></p>
+<div class="receipt stagger">
+<div style="text-align:center;margin-bottom:8px"><div class="icon {% if t.direction == 'in' %}lime{% else %}plain{% endif %}" style="margin:0 auto;width:64px;height:64px;border-radius:20px">{% if t.direction == 'in' %}{% icon "arrow-down-left" "ic-lg" %}{% else %}{% icon "arrow-up-right" "ic-lg" %}{% endif %}</div>
+<h1 class="page-title" style="margin:14px 0 2px">{% if t.direction == 'in' %}+{% else %}−{% endif %}₦{{ t.amount|floatformat:2 }}</h1>
+<p class="muted" style="margin:0">{{ t.get_transaction_type_display }} · <span class="badge {% if t.status == 'completed' %}green{% elif t.status == 'pending' %}amber{% else %}red{% endif %}">{{ t.get_status_display }}</span></p></div>
+<div class="rrow"><span>Reference</span><span>{{ t.reference }}</span></div>
+<div class="rrow"><span>Date</span><span>{{ t.created_at|date:"d M Y, H:i" }}</span></div>
+{% if t.description %}<div class="rrow"><span>Description</span><span>{{ t.description }}</span></div>{% endif %}
+{% if t.counterparty %}<div class="rrow"><span>Counterparty</span><span>{{ t.counterparty }}</span></div>{% endif %}
+{% if t.group %}<div class="rrow"><span>Group</span><span>{{ t.group.group_name }}</span></div>{% endif %}
+{% if t.balance_after is not None %}<div class="rrow"><span>Wallet balance after</span><span>₦{{ t.balance_after|floatformat:2 }}</span></div>{% endif %}
+<div class="row" style="margin-top:18px"><button class="btn ghost small" data-copy="{{ t.reference }}">{% icon "copy" "ic-sm" %} Copy reference</button>
+<a class="btn ghost small" href="{% url 'statement_csv' %}">{% icon "download" "ic-sm" %} Export statement</a></div>
+</div>
+{% endblock %}

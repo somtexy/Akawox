@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Withdraw{% endblock %}{% block content %}
+<h1 class="page-title">Withdraw to bank</h1><p class="muted">Available balance <strong>₦{{ summary.balance|floatformat:2 }}</strong> · Daily limit ₦{{ withdraw_limit|floatformat:0 }} (used ₦{{ withdraw_used|floatformat:0 }}) · Fee {% if fee %}₦{{ fee|floatformat:2 }}{% else %}₦0{% endif %}</p>
+{% include "_wallet_tabs.html" %}
+{% if not profile.has_pin %}<div class="notice amber" style="margin-bottom:16px">{% icon "lock" %}<div><strong>Set your transaction PIN first.</strong> <a href="{% url 'wallet_security' %}" style="text-decoration:underline;font-weight:800">Go to Security</a></div></div>{% endif %}
+<div class="card stagger" style="max-width:560px"><h3>{% icon "landmark" %} New withdrawal</h3>
+<form method="post">{% csrf_token %}
+<div class="field"><label>Amount (₦)</label><input name="amount" type="number" min="1" step="0.01" required placeholder="5000">
+<p class="muted small" style="margin:8px 0 0">Fee: {% if fee %}₦{{ fee|floatformat:2 }} — total held from wallet is amount + fee.{% else %}₦0 — the full amount is what leaves your wallet.{% endif %} Funds are held immediately and refunded if rejected or cancelled.</p></div>
+{% if beneficiaries %}<div class="field"><label>Saved bank account</label><select name="beneficiary_id">
+<option value="">— Enter a different account below —</option>
+{% for b in beneficiaries %}<option value="{{ b.id }}" {% if b.is_default %}selected{% endif %}>{{ b.name }} · {{ b.bank_name }} •••{{ b.account_number|slice:"-4:" }}{% if b.is_default %} (default){% endif %}</option>{% endfor %}
+</select></div>{% endif %}
+<div class="row2"><div class="field"><label>Bank name</label><input name="bank_name" placeholder="e.g. GTBank"></div>
+<div class="field"><label>Account number</label><input name="account_number" inputmode="numeric" placeholder="0123456789"></div></div>
+<div class="field"><label>Account name</label><input name="account_name" placeholder="Name on the account"></div>
+<div class="field"><label>Transaction PIN</label><input name="pin" class="pin-input" type="password" inputmode="numeric" maxlength="6" required placeholder="••••" autocomplete="off"></div>
+<button class="btn lime" style="width:100%" type="submit">{% icon "landmark" %} Request withdrawal</button></form>
+<p class="muted small">How it works: request → admin approves → admin sends the bank transfer → marked paid. There is no automatic bank payout; you are notified at every step and can cancel while pending.</p></div>
+<section class="section"><h2>Withdrawal history</h2><div class="list stagger">{% for w in withdrawals %}
+<div class="item"><div class="row"><div class="icon plain">{% icon "landmark" %}</div>
+<div><strong>₦{{ w.amount|floatformat:0 }}</strong>{% if w.fee %} <span class="muted small">+ ₦{{ w.fee|floatformat:0 }} fee</span>{% endif %}
+<div class="muted small">{{ w.bank_name }} •••{{ w.account_number|slice:"-4:" }} · {{ w.created_at|date:"d M Y, H:i" }} · {{ w.reference }}{% if w.rejection_reason %} · {{ w.rejection_reason }}{% endif %}</div></div></div>
+<div class="row"><span class="badge {% if w.status == 'paid' %}green{% elif w.status == 'pending' or w.status == 'approved' %}amber{% else %}red{% endif %}">{{ w.get_status_display }}</span>
+{% if w.status == 'pending' %}<form method="post" action="{% url 'cancel_wallet_withdrawal' w.id %}">{% csrf_token %}<button class="btn danger small" type="submit">Cancel &amp; refund</button></form>{% endif %}</div></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "landmark" %}</div>No withdrawals yet.</div>{% endfor %}</div></section>
+{% endblock %}

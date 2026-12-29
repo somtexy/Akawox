@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Security & limits{% endblock %}{% block content %}
+<h1 class="page-title">Security &amp; limits</h1><p class="muted">PIN, KYC tier, daily limits and your activity log.</p>
+{% include "_wallet_tabs.html" %}
+<div class="grid stagger">
+<div class="card"><h3>{% icon "key" %} Transaction PIN</h3>
+<p class="muted small">{% if profile.has_pin %}PIN is set{% if profile.pin_set_at %} (since {{ profile.pin_set_at|date:"d M Y" }}){% endif %}. Required for withdrawals and transfers. 5 wrong attempts locks it for 15 minutes.{% else %}No PIN yet. Set one before you can withdraw or transfer.{% endif %}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="set_pin">
+{% if profile.has_pin %}<div class="field"><label>Current PIN</label><input name="current_pin" class="pin-input" type="password" inputmode="numeric" maxlength="6" required autocomplete="off"></div>
+{% else %}<div class="field"><label>Account password</label><input name="password" type="password" required autocomplete="current-password"></div>{% endif %}
+<div class="row2"><div class="field"><label>New PIN (4–6 digits)</label><input name="pin" class="pin-input" type="password" inputmode="numeric" maxlength="6" required autocomplete="off"></div>
+<div class="field"><label>Confirm PIN</label><input name="pin2" class="pin-input" type="password" inputmode="numeric" maxlength="6" required autocomplete="off"></div></div>
+<button class="btn lime" style="width:100%" type="submit">{% icon "lock" %} {% if profile.has_pin %}Change PIN{% else %}Set PIN{% endif %}</button></form></div>
+<div class="card"><h3>{% icon "badge-check" %} KYC tier</h3>
+<p><span class="badge {% if profile.kyc_tier == 2 %}green{% else %}amber{% endif %}">{{ profile.get_kyc_status_display }}</span></p>
+<div class="kv"><span>Tier 1 daily limits</span><span>Deposit ₦{{ all_tier_limits.1.deposit|floatformat:0 }} · Withdraw ₦{{ all_tier_limits.1.withdrawal|floatformat:0 }} · Transfer ₦{{ all_tier_limits.1.transfer|floatformat:0 }}</span></div>
+<div class="kv"><span>Tier 2 daily limits</span><span>Deposit ₦{{ all_tier_limits.2.deposit|floatformat:0 }} · Withdraw ₦{{ all_tier_limits.2.withdrawal|floatformat:0 }} · Transfer ₦{{ all_tier_limits.2.transfer|floatformat:0 }}</span></div>
+{% if profile.kyc_status != 'verified' %}
+<p class="muted small">Submit your details for Tier 2. <strong>Submitting does not verify you</strong> — limits rise only after admin checks and approves. Enter only the last 4 digits of your ID/BVN, never the full number.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="kyc">
+<div class="field"><label>Full legal name</label><input name="kyc_full_name" required value="{{ profile.kyc_full_name }}"></div>
+<div class="row2"><div class="field"><label>Date of birth</label><input name="kyc_date_of_birth" type="date" required value="{{ profile.kyc_date_of_birth|date:'Y-m-d' }}"></div>
+<div class="field"><label>ID/BVN last 4 digits</label><input name="kyc_id_last4" required maxlength="4" inputmode="numeric" value="{{ profile.kyc_id_last4 }}" placeholder="1234"></div></div>
+<div class="field"><label>Home address</label><textarea name="kyc_address" rows="2" required>{{ profile.kyc_address }}</textarea></div>
+<button class="btn" style="width:100%" type="submit">{% icon "shield-check" %} Submit for verification</button></form>
+{% else %}<p class="muted small">Verified. You have the higher Tier 2 limits.</p>{% endif %}</div>
+<div class="card"><h3>{% icon "sliders" %} My daily limits</h3>
+<p class="muted small">Optional self-limits. They can only lower your tier limit, never raise it. Leave blank to use the tier limit.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="limits">
+<div class="field"><label>Daily withdrawal limit (₦)</label><input name="daily_withdrawal_limit" type="number" min="0" step="0.01" value="{{ profile.daily_withdrawal_limit|default:'' }}" placeholder="Tier limit ₦{{ tier_limits.withdrawal|floatformat:0 }}"></div>
+<div class="field"><label>Daily transfer limit (₦)</label><input name="daily_transfer_limit" type="number" min="0" step="0.01" value="{{ profile.daily_transfer_limit|default:'' }}" placeholder="Tier limit ₦{{ tier_limits.transfer|floatformat:0 }}"></div>
+<button class="btn ghost" style="width:100%" type="submit">{% icon "save" %} Save limits</button></form></div>
+<div class="card"><h3>{% icon "bell" %} Notifications &amp; password</h3>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="notifications">
+<label class="checkline" style="margin-bottom:12px"><input type="checkbox" name="notify_inapp" {% if profile.notify_inapp %}checked{% endif %}> In-app alerts for deposits, withdrawals, transfers and approvals</label>
+<label class="checkline" style="margin-bottom:16px"><input type="checkbox" name="notify_email" {% if profile.notify_email %}checked{% endif %}> Email alerts (when email is configured)</label>
+<button class="btn ghost" style="width:100%" type="submit">{% icon "save" %} Save preferences</button></form>
+<a class="btn ghost" style="width:100%;margin-top:12px" href="{% url 'change_password' %}">{% icon "key" %} Change account password</a></div>
+</div>
+<section class="section"><h2>{% icon "history" %} Activity log</h2>
+<div class="list stagger">{% for a in activity %}
+<div class="item"><div class="row"><div class="icon plain">{% icon "fingerprint" %}</div>
+<div><strong>{{ a.action|title }}</strong><div class="muted small">{{ a.detail }}{% if a.group %} · {{ a.group.group_name }}{% endif %}</div></div></div>
+<span class="muted small">{{ a.created_at|date:"d M, H:i" }}</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "history" %}</div>No activity recorded yet.</div>{% endfor %}</div></section>
+{% endblock %}

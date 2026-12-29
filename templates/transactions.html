@@ -1,6 +1,24 @@
-{% extends "base.html" %}{% block title %}History{% endblock %}{% block content %}
-<h1 class="page-title">Transaction history</h1><p class="muted">Confirmed money movement only. Nothing hidden.</p>
-<div class="list stagger" style="margin-top:18px">{% for t in items %}
-<div class="item"><div class="row"><div class="icon">{% if t.transaction_type == 'withdrawal' %}🏦{% else %}💳{% endif %}</div>
-<div><strong>{{ t.get_transaction_type_display }}</strong><div class="muted small">{{ t.group.group_name|default:"" }} · {{ t.created_at|date:"d M Y, H:i" }} · {{ t.reference }}</div></div></div>
-<strong>₦{{ t.amount|floatformat:0 }}</strong></div>{% empty %}<div class="card empty"><div class="big">🧾</div>No transactions yet.</div>{% endfor %}</div>{% endblock %}
+{% extends "base.html" %}{% load icons %}{% block title %}History{% endblock %}{% block content %}
+<h1 class="page-title">Transaction history</h1><p class="muted">Your full ledger. Search, filter, open a receipt, or export a statement.</p>
+<div class="card stagger" style="margin:18px 0"><form method="get" class="searchbar">
+<div class="grow"><input name="q" value="{{ filters.q }}" placeholder="Search reference, description, person or group"></div>
+<select name="type"><option value="">All types</option>{% for value,label in types %}<option value="{{ value }}" {% if filters.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select name="direction"><option value="">In &amp; out</option><option value="in" {% if filters.direction == 'in' %}selected{% endif %}>Money in</option><option value="out" {% if filters.direction == 'out' %}selected{% endif %}>Money out</option></select>
+<select name="status"><option value="">All statuses</option><option value="completed" {% if filters.status == 'completed' %}selected{% endif %}>Completed</option><option value="pending" {% if filters.status == 'pending' %}selected{% endif %}>Pending</option><option value="failed" {% if filters.status == 'failed' %}selected{% endif %}>Failed</option></select>
+<input type="date" name="from" value="{{ filters.from }}" aria-label="From date">
+<input type="date" name="to" value="{{ filters.to }}" aria-label="To date">
+<button class="btn small" type="submit">{% icon "search" "ic-sm" %} Filter</button>
+<a class="btn ghost small" href="{% url 'statement_csv' %}?{{ request.GET.urlencode }}">{% icon "download" "ic-sm" %} CSV statement</a>
+</form></div>
+<div class="list stagger">{% for t in items %}
+<a class="item" href="{% url 'transaction_detail' t.id %}"><div class="row">
+<div class="icon {% if t.direction == 'in' %}lime{% else %}plain{% endif %}">{% if t.direction == 'in' %}{% icon "arrow-down-left" %}{% else %}{% icon "arrow-up-right" %}{% endif %}</div>
+<div><strong>{{ t.get_transaction_type_display }}</strong>
+<div class="muted small">{{ t.description|default:t.counterparty }} · {{ t.created_at|date:"d M Y, H:i" }} · {{ t.reference }}</div></div></div>
+<div style="text-align:right"><span class="{% if t.direction == 'in' %}amount-in{% else %}amount-out{% endif %}">{% if t.direction == 'in' %}+{% else %}−{% endif %}₦{{ t.amount|floatformat:0 }}</span>
+{% if t.balance_after is not None %}<div class="muted small">Balance ₦{{ t.balance_after|floatformat:0 }}</div>{% endif %}</div></a>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "receipt" %}</div>No transactions match. Try a different filter.</div>{% endfor %}</div>
+<section class="section"><h2>Monthly statement summary</h2><div class="card stagger">
+{% for m in months %}<div class="kv"><span>{{ m.label }}</span><span><span class="amount-in">+₦{{ m.money_in|floatformat:0 }}</span> · <span class="amount-out">−₦{{ m.money_out|floatformat:0 }}</span> · Net ₦{{ m.net|floatformat:0 }}</span></div>{% endfor %}
+</div></section>
+{% endblock %}

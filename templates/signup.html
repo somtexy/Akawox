@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% load static %}{% block title %}Sign up{% endblock %}{% block content %}
-<div class="card auth stagger"><img src="{% static 'img/piggy.svg' %}" alt="" width="84" height="84" style="border-radius:20px;margin-bottom:14px"><h1 class="page-title" style="margin-top:0">Create account</h1>
-<p class="muted">Start saving with your group in under a minute.</p>
+{% extends "base.html" %}{% load icons %}{% block title %}Sign up{% endblock %}{% block content %}
+<div class="card auth stagger"><div class="auth-mark">{% logo_mark %}</div><h1 class="page-title" style="margin-top:0">Create account</h1>
+<p class="muted">Start saving with your group in under a minute. Your wallet is created with your account.</p>
 <form method="post">{% csrf_token %}
 <div class="field"><label>Username</label><input name="username" required autocomplete="username" placeholder="e.g. somto"></div>
 <div class="field"><label>Email</label><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
@@ -8,5 +8,5 @@
 <div class="field"><label>I am joining as</label><select name="role"><option value="contributor">Contributor — I save in groups</option><option value="organizer">Organizer — I run groups</option></select></div>
 <div class="field"><label>Password</label><input name="password1" type="password" required minlength="8" autocomplete="new-password"></div>
 <div class="field"><label>Confirm password</label><input name="password2" type="password" required minlength="8" autocomplete="new-password"></div>
-<button class="btn lime" style="width:100%" type="submit">Create account →</button></form>
+<button class="btn lime" style="width:100%" type="submit">{% icon "user-plus" %} Create account</button></form>
 <p class="muted small">Already have an account? <a href="{% url 'login' %}" style="color:var(--lime);font-weight:800">Log in</a></p></div>{% endblock %}

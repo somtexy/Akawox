@@ -1,0 +1,10 @@
+{% load icons %}
+<nav class="tabs">
+<a href="{% url 'wallet' %}" class="{% if section == 'overview' %}active{% endif %}">{% icon "layout-dashboard" %} Overview</a>
+<a href="{% url 'wallet_deposit' %}" class="{% if section == 'deposit' %}active{% endif %}">{% icon "arrow-down-left" %} Deposit</a>
+<a href="{% url 'wallet_withdraw' %}" class="{% if section == 'withdraw' %}active{% endif %}">{% icon "landmark" %} Withdraw</a>
+<a href="{% url 'wallet_transfer' %}" class="{% if section == 'transfer' %}active{% endif %}">{% icon "send" %} Transfer</a>
+<a href="{% url 'beneficiaries' %}" class="{% if section == 'beneficiaries' %}active{% endif %}">{% icon "user-plus" %} Beneficiaries</a>
+<a href="{% url 'transactions' %}">{% icon "history" %} History</a>
+<a href="{% url 'wallet_security' %}" class="{% if section == 'security' %}active{% endif %}">{% icon "shield-check" %} Security</a>
+</nav>

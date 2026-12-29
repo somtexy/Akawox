@@ -1,6 +1,6 @@
 from django.urls import path
 from django.contrib.auth import views as av
-from . import views
+from . import views, wallet_views
 urlpatterns=[
  path("",views.index,name="index"),
  path("signup/",views.signup_view,name="signup"),
@@ -17,13 +17,36 @@ urlpatterns=[
  path("group/<int:group_id>/reminder/",views.send_reminder,name="send_reminder"),
  path("group/<int:group_id>/report/",views.report_group,name="report_group"),
  path("group/<int:group_id>/remove/<int:member_id>/",views.remove_member,name="remove_member"),
+ path("group/<int:group_id>/payout/",views.record_payout,name="record_payout"),
+ path("group/<int:group_id>/payout-session/",views.run_payout_session,name="run_payout_session"),
+ path("group/<int:group_id>/rotation/<int:member_id>/",views.rotation_move,name="rotation_move"),
+ path("group/<int:group_id>/announce/",views.create_announcement,name="create_announcement"),
+ path("group/<int:group_id>/reports/",views.group_report,name="group_report"),
+ path("group/<int:group_id>/statement.csv",views.group_statement_csv,name="group_statement_csv"),
  path("contribution/<int:contribution_id>/decide/",views.decide_contribution,name="decide_contribution"),
+ path("contribution/<int:contribution_id>/penalty/",views.decide_penalty,name="decide_penalty"),
  path("withdrawal/<int:withdrawal_id>/decide/",views.decide_withdrawal,name="decide_withdrawal"),
+ path("withdrawal/<int:withdrawal_id>/cancel/",views.cancel_group_withdrawal,name="cancel_group_withdrawal"),
  path("report/<int:report_id>/resolve/",views.resolve_report,name="resolve_report"),
  path("payment/callback/",views.payment_callback,name="payment_callback"),
  path("webhook/paystack/",views.paystack_webhook,name="paystack_webhook"),
- path("wallet/",views.wallet,name="wallet"),
- path("transactions/",views.transactions,name="transactions"),
+ # Wallet (v7 fintech dashboard)
+ path("wallet/",wallet_views.wallet,name="wallet"),
+ path("wallet/deposit/",wallet_views.wallet_deposit,name="wallet_deposit"),
+ path("wallet/withdraw/",wallet_views.wallet_withdraw,name="wallet_withdraw"),
+ path("wallet/withdraw/<int:withdrawal_id>/cancel/",wallet_views.cancel_wallet_withdrawal,name="cancel_wallet_withdrawal"),
+ path("wallet/transfer/",wallet_views.wallet_transfer,name="wallet_transfer"),
+ path("wallet/beneficiaries/",wallet_views.beneficiaries,name="beneficiaries"),
+ path("wallet/beneficiaries/<int:beneficiary_id>/",wallet_views.beneficiary_action,name="beneficiary_action"),
+ path("wallet/security/",wallet_views.wallet_security,name="wallet_security"),
+ path("wallet/statement.csv",wallet_views.statement_csv,name="statement_csv"),
+ path("transactions/",wallet_views.transactions,name="transactions"),
+ path("transactions/<int:transaction_id>/",wallet_views.transaction_detail,name="transaction_detail"),
+ # Staff approvals
+ path("approvals/",wallet_views.approvals,name="approvals"),
+ path("approvals/deposit/<int:deposit_id>/",wallet_views.decide_deposit,name="decide_deposit"),
+ path("approvals/withdrawal/<int:withdrawal_id>/",wallet_views.decide_wallet_withdrawal,name="decide_wallet_withdrawal"),
+ path("approvals/kyc/<int:profile_id>/",wallet_views.decide_kyc,name="decide_kyc"),
  path("notifications/",views.notifications,name="notifications"),
  path("notifications/read/",views.mark_read,name="mark_all_read"),
  path("notifications/read/<int:notification_id>/",views.mark_read,name="mark_read"),

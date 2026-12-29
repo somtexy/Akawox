@@ -1,9 +1,10 @@
-{% extends "base.html" %}{% load static %}{% block title %}Alerts{% endblock %}{% block content %}
-<div class="row spread"><div><h1 class="page-title">Alerts</h1><p class="muted">Confirmations, reminders and decisions.</p></div>
-<form method="post" action="{% url 'mark_all_read' %}">{% csrf_token %}<button class="btn ghost small" type="submit">Mark all read</button></form></div>
+{% extends "base.html" %}{% load icons %}{% block title %}Alerts{% endblock %}{% block content %}
+<div class="row spread"><div><h1 class="page-title">Alerts</h1><p class="muted">Deposits, approvals, reminders, payout turns and decisions.</p></div>
+<form method="post" action="{% url 'mark_all_read' %}">{% csrf_token %}<button class="btn ghost small" type="submit">{% icon "check" "ic-sm" %} Mark all read</button></form></div>
 <div class="list stagger" style="margin-top:18px">{% for n in items %}
-<div class="item" {% if not n.is_read %}style="border-color:rgba(200,243,29,.5)"{% endif %}>
-<div><div>{{ n.message }}</div><div class="muted small">{{ n.created_at|date:"d M Y, H:i" }}</div></div>
+<div class="item" {% if not n.is_read %}style="border:1px solid rgba(200,243,29,.5)"{% endif %}>
+<div class="row">{% avatar user "avatar-sm" %}<div class="icon {% if not n.is_read %}lime{% else %}plain{% endif %}">{% icon "bell" %}</div>
+<div><div>{{ n.message }}</div><div class="muted small">{{ n.created_at|date:"d M Y, H:i" }}</div></div></div>
 <div class="row">{% if n.link %}<a class="btn ghost small" href="{{ n.link }}">Open</a>{% endif %}
 {% if not n.is_read %}<form method="post" action="{% url 'mark_read' n.id %}">{% csrf_token %}<button class="btn small" type="submit">Read</button></form>{% endif %}</div>
-</div>{% empty %}<div class="card empty"><img src="{% static 'img/bell.svg' %}" alt="">No alerts yet.</div>{% endfor %}</div>{% endblock %}
+</div>{% empty %}<div class="card empty"><div class="empty-ic">{% icon "bell" %}</div>No alerts yet.</div>{% endfor %}</div>{% endblock %}

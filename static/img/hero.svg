@@ -1,7 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240"><rect width="360" height="240" rx="24" fill="#232323"/><circle cx="300" cy="42" r="26" fill="#c8f31d"/><text x="300" y="52" font-family="Arial" font-size="28" font-weight="bold" text-anchor="middle" fill="#111">₦</text><circle cx="52" cy="52" r="18" fill="#5b5bd6"/><text x="52" y="60" font-family="Arial" font-size="20" font-weight="bold" text-anchor="middle" fill="#fff">₦</text>
-<!-- piggy -->
-<ellipse cx="180" cy="150" rx="78" ry="56" fill="#ffb3c7" stroke="#111" stroke-width="5"/><circle cx="238" cy="138" r="26" fill="#ffb3c7" stroke="#111" stroke-width="5"/><ellipse cx="252" cy="142" rx="13" ry="10" fill="#ff8fab" stroke="#111" stroke-width="4"/><circle cx="248" cy="142" r="2.5" fill="#111"/><circle cx="258" cy="142" r="2.5" fill="#111"/><circle cx="228" cy="128" r="4" fill="#111"/><path d="M140 102 q10-22 34-14 l-6 18z" fill="#ff8fab" stroke="#111" stroke-width="4"/><rect x="150" y="196" width="18" height="24" rx="6" fill="#ff8fab" stroke="#111" stroke-width="4"/><rect x="198" y="196" width="18" height="24" rx="6" fill="#ff8fab" stroke="#111" stroke-width="4"/><rect x="158" y="98" width="46" height="8" rx="4" fill="#111"/><path d="M104 140 q-22-4-16-24" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
-<!-- coin dropping -->
-<circle cx="181" cy="62" r="24" fill="#c8f31d" stroke="#111" stroke-width="5"/><text x="181" y="72" font-family="Arial" font-size="26" font-weight="bold" text-anchor="middle" fill="#111">₦</text>
-<!-- people -->
-<g stroke="#111" stroke-width="4"><circle cx="66" cy="128" r="20" fill="#8d5524"/><path d="M38 196 q4-44 28-44 t28 44z" fill="#5b5bd6"/><circle cx="298" cy="128" r="20" fill="#c68642"/><path d="M270 196 q4-44 28-44 t28 44z" fill="#c8f31d"/></g><circle cx="59" cy="126" r="3" fill="#111"/><circle cx="73" cy="126" r="3" fill="#111"/><path d="M58 136 q8 7 16 0" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/><circle cx="291" cy="126" r="3" fill="#111"/><circle cx="305" cy="126" r="3" fill="#111"/><path d="M290 136 q8 7 16 0" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240">
+<rect width="360" height="240" rx="24" fill="#1b1b1b"/>
+<circle cx="302" cy="46" r="30" fill="none" stroke="#5b5bd6" stroke-width="5" stroke-dasharray="10 8"/>
+<circle cx="302" cy="16" r="7" fill="#c8f31d"/><circle cx="332" cy="46" r="7" fill="#ffffff"/><circle cx="302" cy="76" r="7" fill="#5b5bd6"/>
+<rect x="128" y="28" width="104" height="184" rx="18" fill="#111111" stroke="#2e2e2e" stroke-width="2"/>
+<rect x="140" y="46" width="80" height="52" rx="12" fill="#5b5bd6"/>
+<rect x="150" y="58" width="34" height="7" rx="3.5" fill="rgba(255,255,255,.65)"/>
+<rect x="150" y="72" width="52" height="11" rx="5.5" fill="#ffffff"/>
+<circle cx="152" cy="122" r="13" fill="#c8f31d"/><circle cx="180" cy="122" r="13" fill="#232323"/><circle cx="208" cy="122" r="13" fill="#232323"/>
+<path d="M147 122h10M152 117v10" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+<path d="M175 127l5-10 5 10" fill="none" stroke="#c8f31d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M203 117l5 10 5-10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="140" y="150" width="80" height="10" rx="5" fill="#232323"/><rect x="140" y="150" width="54" height="10" rx="5" fill="#c8f31d"/>
+<rect x="140" y="172" width="80" height="26" rx="9" fill="#232323"/>
+<circle cx="154" cy="185" r="7" fill="#2f6fed"/><rect x="167" y="179" width="40" height="5" rx="2.5" fill="#3a3a3a"/><rect x="167" y="188" width="28" height="5" rx="2.5" fill="#2c2c2c"/>
+<g font-family="Arial,sans-serif" font-weight="bold">
+<circle cx="58" cy="74" r="24" fill="#2f6fed"/><text x="58" y="83" font-size="22" text-anchor="middle" fill="#fff">A</text>
+<circle cx="58" cy="140" r="24" fill="#5b5bd6"/><text x="58" y="149" font-size="22" text-anchor="middle" fill="#fff">B</text>
+<circle cx="302" cy="150" r="24" fill="#232323"/><text x="302" y="159" font-size="22" text-anchor="middle" fill="#c8f31d">C</text>
+</g>
+<path d="M84 82 C104 92 112 104 126 116" fill="none" stroke="#3a3a3a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+<path d="M84 140 C104 136 112 132 126 128" fill="none" stroke="#3a3a3a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+<path d="M276 146 C258 140 248 136 234 130" fill="none" stroke="#3a3a3a" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+</svg>

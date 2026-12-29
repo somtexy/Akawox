@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Deposit{% endblock %}{% block content %}
+<h1 class="page-title">Deposit funds</h1><p class="muted">Available balance <strong>₦{{ summary.balance|floatformat:2 }}</strong> · Daily deposit limit ₦{{ deposit_limit|floatformat:0 }} (used ₦{{ deposit_used|floatformat:0 }})</p>
+{% include "_wallet_tabs.html" %}
+<div class="grid stagger">
+<div class="card"><h3>{% icon "credit-card" %} Pay online</h3>
+{% if paystack_ready %}<p class="muted small">Card / bank / USSD via Paystack{% if paystack_mode == 'test' %} <strong>(sandbox/test mode — no real money)</strong>{% endif %}. Credited automatically after server verification.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="method" value="paystack">
+<div class="field"><label>Amount (₦)</label><input name="amount" type="number" min="1" step="0.01" required placeholder="10000"></div>
+<button class="btn lime" style="width:100%" type="submit">{% icon "lock" %} Deposit with Paystack</button></form>
+{% else %}<p class="muted small">Online payment switches on when Paystack keys are added in Render env. Bank transfer deposit works now.</p>{% endif %}</div>
+<div class="card"><h3>{% icon "landmark" %} Bank transfer</h3>
+<p class="muted small">Transfer to the platform account your organizer/admin gave you, then submit the details here. Your wallet is credited <strong>only after admin confirms</strong> the transfer was received — never automatically.</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="method" value="manual">
+<div class="field"><label>Amount sent (₦)</label><input name="amount" type="number" min="1" step="0.01" required placeholder="10000"></div>
+<div class="field"><label>Transfer reference / narration</label><input name="bank_reference" required placeholder="e.g. TRF/20261229/ABC123"></div>
+<div class="field"><label>Note (optional)</label><input name="note" placeholder="Sending bank, time, etc."></div>
+<button class="btn" style="width:100%" type="submit">{% icon "upload" %} Submit deposit for confirmation</button></form></div>
+</div>
+<section class="section"><h2>Deposit history</h2><div class="list stagger">{% for d in deposits %}
+<div class="item"><div class="row"><div class="icon">{% icon "arrow-down-left" %}</div>
+<div><strong>₦{{ d.amount|floatformat:0 }}</strong> · {{ d.get_method_display }}
+<div class="muted small">{{ d.created_at|date:"d M Y, H:i" }} · {{ d.reference }}{% if d.bank_reference %} · Bank ref: {{ d.bank_reference }}{% endif %}</div></div></div>
+<span class="badge {% if d.status == 'confirmed' %}green{% elif d.status == 'pending' %}amber{% else %}red{% endif %}">{{ d.get_status_display }}</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "arrow-down-left" %}</div>No deposits yet.</div>{% endfor %}</div></section>
+{% endblock %}

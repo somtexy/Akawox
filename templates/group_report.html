@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% load icons %}{% block title %}{{ group.group_name }} reports{% endblock %}{% block content %}
+<p style="margin-top:26px"><a class="muted" href="{% url 'group_detail' group.id %}">{% icon "arrow-left" "ic-sm" %} {{ group.group_name }}</a></p>
+<h1 class="page-title">Group health &amp; reports</h1>
+<p class="muted">Every figure below is calculated from confirmed records — nothing is estimated or invented.</p>
+<div class="grid stagger" style="margin-top:18px">
+<div class="card"><div class="label">Group wallet</div><div class="stat">₦{{ group.wallet_balance|floatformat:0 }}</div><span class="muted small">Collected ₦{{ group.total_collected|floatformat:0 }} · Paid out ₦{{ group.total_withdrawn|floatformat:0 }}</span></div>
+<div class="card"><div class="label">Cycle {{ group.current_cycle }} collection rate</div><div class="stat">{{ group.collection_rate|default:0 }}%</div>
+<div class="progress"><i style="width:{{ group.collection_rate|default:0 }}%"></i></div>
+<span class="muted small">₦{{ group.collected_this_cycle|floatformat:0 }} of ₦{{ group.expected_this_cycle|floatformat:0 }} expected</span></div>
+<div class="card"><div class="label">Members</div><div class="stat">{{ group.member_count }}</div><span class="muted small">{{ late|length }} late this cycle · {{ penalties|length }} unpaid recorded penalties</span></div>
+</div>
+<section class="section"><h2>{% icon "users" %} Member reliability</h2>
+<p class="muted small">Reliability = on-time confirmed contributions ÷ all confirmed contributions. “No history” means no confirmed contribution yet — not a bad score.</p>
+<div class="list stagger">{% for m in members %}
+<div class="item"><div class="row"><span class="pos">{{ forloop.counter }}</span>{% avatar m.user %}
+<div><strong>{{ m.user.username }}</strong>
+<div class="muted small">Contributed ₦{{ m.total_contributed|floatformat:0 }} · Paid out ₦{{ m.total_withdrawn|floatformat:0 }} · Payouts received {{ m.payouts_received }}</div></div></div>
+<div style="text-align:right">{% if m.reliability_score is not None %}<strong>{{ m.reliability_score }}%</strong><div class="progress" style="width:110px"><i style="width:{{ m.reliability_score }}%"></i></div>{% else %}<span class="muted small">No history yet</span>{% endif %}</div></div>
+{% endfor %}</div></section>
+<section class="section"><h2>{% icon "clock" %} Late this cycle</h2>
+<div class="list stagger">{% for m in late %}
+<div class="item"><div class="row">{% avatar m.user "avatar-sm" %}<div><strong>{{ m.user.username }}</strong><div class="muted small">Owes ₦{{ m.due_this_cycle|floatformat:0 }} · Due {{ group.contribution_due_date|date:"d M Y" }} + {{ group.grace_days }}-day grace</div></div></div>
+<span class="badge red">Late</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "check-circle" %}</div>Nobody is late this cycle.</div>{% endfor %}</div></section>
+<section class="section"><h2>{% icon "trophy" %} Payout history</h2>
+<div class="list stagger">{% for p in payouts %}
+<div class="item"><div class="row">{% avatar p.member.user "avatar-sm" %}<div><strong>₦{{ p.amount|floatformat:0 }}</strong> · {{ p.member.user.username }}
+<div class="muted small">Cycle {{ p.cycle_number }} · {{ p.paid_at|date:"d M Y" }} · {{ p.reference }}</div></div></div>
+<span class="badge green">{{ p.get_status_display }}</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "trophy" %}</div>No payouts recorded yet.</div>{% endfor %}</div></section>
+<section class="section"><h2>{% icon "history" %} Group audit log</h2>
+<div class="list stagger">{% for a in activity %}
+<div class="item"><div class="row">{% avatar a.user "avatar-sm" %}<div><strong>{{ a.action|title }}</strong><div class="muted small">{{ a.user.username }} · {{ a.detail }}</div></div></div>
+<span class="muted small">{{ a.created_at|date:"d M, H:i" }}</span></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "history" %}</div>No recorded group actions yet.</div>{% endfor %}</div>
+<div class="row" style="margin-top:16px"><a class="btn ghost small" href="{% url 'group_statement_csv' group.id %}">{% icon "download" "ic-sm" %} Download group statement CSV</a></div></section>
+{% endblock %}

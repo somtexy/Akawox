@@ -1,0 +1,16 @@
+{% load icons %}
+<div class="type-grid">
+<div class="type-card {% if group and group.is_traditional %}selected{% endif %}">
+<div class="row"><span class="icon lime">{% icon "piggy-bank" %}</span><strong>Traditional Akawo Savings</strong></div>
+<p class="muted small">Save any amount from the organizer's minimum{% if group and group.is_traditional %} (₦{{ group.minimum_amount|floatformat:0 }}){% else %} (for example ₦1,000){% endif %}, {{ group.contribution_cycle|default:"daily" }}. You can miss days — the focus is your personal saving discipline.</p>
+<p class="muted small">At payout time{% if group %} ({{ group.payout_frequency }}){% else %} (weekly, monthly or yearly){% endif %}, you receive <strong>your own total savings</strong> minus fees.</p>
+<p class="small example">Example: you saved ₦27,500 → organizer fee 1.5% (₦412.50) + AkawoX fee 0.5% (₦137.50) → <strong>you receive ₦26,950</strong>.</p>
+</div>
+<div class="type-card {% if group and group.is_rotation %}selected{% endif %}">
+<div class="row"><span class="icon">{% icon "repeat" %}</span><strong>Rotation Contribution</strong></div>
+<p class="muted small">Everyone contributes the same fixed amount{% if group and group.is_rotation %} (₦{{ group.contribution_amount|floatformat:0 }} {{ group.contribution_cycle }}){% endif %}, and members collect the full pot one by one in an agreed order.</p>
+<p class="muted small">Best done with people you know and people close to you — family, friends, colleagues, church or mosque members, or trusted community members.</p>
+<p class="small example">Example: 10 members × ₦5,000 weekly = ₦50,000 pot. Fees 2% (₦1,000) → <strong>collector receives ₦49,000</strong>. Everyone collects once in 10 weeks.</p>
+</div>
+</div>
+<p class="muted small fee-note">{% icon "receipt" "ic-sm" %} Fees are charged only after each payout: <strong>organizer 1.5% + AkawoX 0.5% = 2% total</strong>, shown clearly before you join and on every payout receipt. No hidden charges.</p>

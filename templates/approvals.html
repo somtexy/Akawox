@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load icons %}{% block title %}Admin approvals{% endblock %}{% block content %}
+<h1 class="page-title">Admin approvals</h1><p class="muted">Confirm bank-transfer deposits, approve and pay wallet withdrawals, verify KYC. Every decision notifies the member.</p>
+<section class="section"><h2>{% icon "arrow-down-left" %} Pending deposits ({{ deposits|length }})</h2>
+<div class="list stagger">{% for d in deposits %}
+<div class="item"><div class="row">{% avatar d.user "avatar-sm" %}<div><strong>₦{{ d.amount|floatformat:0 }}</strong> · {{ d.user.username }}
+<div class="muted small">{{ d.get_method_display }} · Bank ref: {{ d.bank_reference|default:"—" }} · {{ d.created_at|date:"d M, H:i" }} · {{ d.reference }}{% if d.note %} · {{ d.note }}{% endif %}</div></div></div>
+<form method="post" action="{% url 'decide_deposit' d.id %}" class="row">{% csrf_token %}
+<button class="btn lime small" name="decision" value="confirm" type="submit">{% icon "check" "ic-sm" %} Confirm &amp; credit</button>
+<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "check-circle" %}</div>No pending deposits.</div>{% endfor %}</div></section>
+<section class="section"><h2>{% icon "landmark" %} Wallet withdrawals ({{ withdrawals|length }})</h2>
+<div class="list stagger">{% for w in withdrawals %}
+<div class="item"><div class="row">{% avatar w.user "avatar-sm" %}<div><strong>₦{{ w.amount|floatformat:0 }}</strong>{% if w.fee %} + ₦{{ w.fee|floatformat:0 }} fee{% endif %} · {{ w.user.username }}
+<div class="muted small">{{ w.bank_name }} · {{ w.account_number }} · {{ w.account_name }} · {{ w.created_at|date:"d M, H:i" }} · {{ w.reference }}</div></div></div>
+<div class="row"><span class="badge amber">{{ w.get_status_display }}</span>
+<form method="post" action="{% url 'decide_wallet_withdrawal' w.id %}" class="row">{% csrf_token %}
+{% if w.status == 'pending' %}<button class="btn small" name="decision" value="approve" type="submit">Approve</button>{% endif %}
+<button class="btn lime small" name="decision" value="paid" type="submit">{% icon "check" "ic-sm" %} Mark paid</button>
+<button class="btn danger small" name="decision" value="reject" type="submit">Reject &amp; refund</button></form></div></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "check-circle" %}</div>No withdrawals waiting.</div>{% endfor %}</div>
+<p class="muted small">“Mark paid” only after you have actually sent the bank transfer. Rejecting refunds the full held amount to the member's wallet.</p></section>
+<section class="section"><h2>{% icon "badge-check" %} KYC under review ({{ kyc_pending|length }})</h2>
+<div class="list stagger">{% for p in kyc_pending %}
+<div class="item"><div class="row">{% avatar p.user "avatar-sm" %}<div><strong>{{ p.user.username }}</strong> · {{ p.kyc_full_name }}
+<div class="muted small">DOB {{ p.kyc_date_of_birth }} · ID last 4: {{ p.kyc_id_last4 }} · {{ p.kyc_address }} · Submitted {{ p.kyc_submitted_at|date:"d M, H:i" }}</div></div></div>
+<form method="post" action="{% url 'decide_kyc' p.id %}" class="row">{% csrf_token %}
+<button class="btn lime small" name="decision" value="verify" type="submit">Verify Tier 2</button>
+<button class="btn danger small" name="decision" value="reject" type="submit">Reject</button></form></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "badge-check" %}</div>No KYC submissions waiting.</div>{% endfor %}</div></section>
+<section class="section"><h2>{% icon "flag" %} Open reports ({{ reports|length }})</h2>
+<div class="list stagger">{% for r in reports %}
+<div class="item"><div class="row">{% avatar r.contributor "avatar-sm" %}<div><strong>{{ r.group.group_name }}</strong> · {{ r.contributor.username }}
+<div class="muted small">{{ r.message }} · {{ r.created_at|date:"d M, H:i" }}</div></div></div>
+<form method="post" action="{% url 'resolve_report' r.id %}">{% csrf_token %}<button class="btn ghost small" type="submit">Resolve</button></form></div>
+{% empty %}<div class="card empty"><div class="empty-ic">{% icon "flag" %}</div>No open reports.</div>{% endfor %}</div></section>
+{% endblock %}

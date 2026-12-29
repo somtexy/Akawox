@@ -1,1 +1,28 @@
-{% extends "base.html" %}{% block title %}Support{% endblock %}{% block content %}<h1 class='page-title'>Support</h1><div class='grid stagger' style='margin-top:18px'><div class='card'><h3>💳 Payment not confirmed?</h3><p class='muted'>Check History first. Online payments confirm automatically after Paystack verification — never pay twice for the same contribution.</p></div><div class='card'><h3>👥 Organizer problem?</h3><p class='muted'>Use Report a problem inside your group. Reports are recorded and visible to the organizer and platform admin.</p></div><div class='card'><h3>🏦 Payout delay?</h3><p class='muted'>Approved withdrawals are sent to the bank details in Settings. Confirm they are correct, then contact your organizer.</p></div></div>{% endblock %}
+{% extends "base.html" %}{% load icons %}{% block title %}Support{% endblock %}{% block content %}
+<h1 class="page-title">Support &amp; help</h1><p class="muted">How AkawoX money works, and what to do when something goes wrong.</p>
+<div class="grid stagger" style="margin:18px 0">
+<div class="card"><h3>{% icon "wallet" %} Wallet</h3><p class="muted small">Deposit, withdraw, transfer, beneficiaries, PIN and limits.</p><a class="btn ghost small" href="{% url 'wallet' %}">Open wallet</a></div>
+<div class="card"><h3>{% icon "users" %} Groups</h3><p class="muted small">Rotation turns, contributions, penalties and payouts.</p><a class="btn ghost small" href="{% url 'my_groups' %}">My groups</a></div>
+<div class="card"><h3>{% icon "shield-check" %} Security</h3><p class="muted small">Transaction PIN, KYC tiers and your activity log.</p><a class="btn ghost small" href="{% url 'wallet_security' %}">Security</a></div>
+</div>
+<h2 style="margin:24px 0 13px">Frequently asked questions</h2>
+<details class="faq"><summary>{% icon "arrow-down-left" %} How do I deposit money?</summary>
+<p>Wallet → Deposit. Pay online with Paystack (credited automatically after verification), or send a bank transfer and submit the transfer reference — admin confirms receipt before crediting, so a deposit is never credited on your word alone.</p></details>
+<details class="faq"><summary>{% icon "landmark" %} How do withdrawals to my bank work?</summary>
+<p>Wallet → Withdraw. Enter the amount (fee is shown before you confirm; currently shown on that page), choose a saved bank account, and confirm with your transaction PIN. The money is held from your wallet, admin approves, sends the bank transfer manually, then marks it paid. You can cancel while it is still pending and get a full refund. There is no automatic bank payout.</p></details>
+<details class="faq"><summary>{% icon "repeat" %} How does the ajo rotation work?</summary>
+<p>Members have a payout position (join order, organizer can reorder). Each cycle everyone contributes; the organizer records the payout and the collected pot is credited to the next member's wallet. The cycle then advances. Everyone can see the order, who paid, who is late, and payout history.</p></details>
+<details class="faq"><summary>{% icon "clock" %} What happens if I pay late?</summary>
+<p>Each group has a due date and grace period. Paying after grace marks the contribution late. If the group enabled a late penalty, it is <em>recorded</em> — never taken from your wallet automatically. The organizer can waive it or mark it paid when you settle.</p></details>
+<details class="faq"><summary>{% icon "send" %} Can I send money to another member?</summary>
+<p>Yes. Wallet → Transfer, by username/email or saved beneficiary, confirmed with your PIN. Transfers are instant and cannot be reversed, so check the username carefully.</p></details>
+<details class="faq"><summary>{% icon "badge-check" %} What are KYC tiers and limits?</summary>
+<p>Tier 1 (basic) has lower daily deposit/withdrawal/transfer limits. Submit Tier 2 details in Wallet → Security; limits rise only after admin verifies them. Submitting details alone does not verify you, and we only store the last 4 digits of your ID/BVN — never enter the full number anywhere.</p></details>
+<details class="faq"><summary>{% icon "credit-card" %} My online payment is not confirmed</summary>
+<p>Check History first — Paystack payments confirm automatically after server verification of amount and currency. Never pay twice for the same contribution or deposit. If it still shows nothing after some minutes, contact your organizer/admin with the reference.</p></details>
+<details class="faq"><summary>{% icon "flag" %} Organizer problem or dispute</summary>
+<p>Use “Report a problem” inside your group. Reports are recorded, visible to the organizer and platform admin, and stay on record. Keep your own bank transfer receipts and references — the group statement CSV and your wallet statement are your evidence.</p></details>
+<details class="faq"><summary>{% icon "key" %} I forgot my PIN</summary>
+<p>If you remember your current PIN, change it in Wallet → Security. If not, contact platform admin — for your protection, PINs cannot be reset by email alone. Five wrong PIN attempts locks the PIN for 15 minutes.</p></details>
+<div class="notice" style="margin-top:18px">{% icon "info" %}<div>Still stuck? Message your group organizer first for group money, or platform admin for wallet deposits/withdrawals. Always include your transaction reference — it is on every receipt in History.</div></div>
+{% endblock %}
