@@ -5,8 +5,48 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me-in-production")
 # Local runserver defaults to DEBUG on (so static files serve without collectstatic);
 # on Render (RENDER env present) it defaults off. DEBUG env var always wins.
 DEBUG = os.environ.get("DEBUG", "0" if os.environ.get("RENDER") else "1") == "1"
-ALLOWED_HOSTS = [h for h in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1,.onrender.com").split(",") if h]
-CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "https://*.onrender.com").split(",") if o]
+# Render 400 fix (v12): a manually-set ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS
+# env var in the Render dashboard used to REPLACE these defaults entirely,
+# so the live host (akawox.onrender.com) was rejected with HTTP 400
+# (DisallowedHost) even though the deploy itself succeeded. Env values now
+# only ADD hosts/origins: localhost, every *.onrender.com subdomain, and
+# Render's own RENDER_EXTERNAL_HOSTNAME are always allowed. Entries are
+# stripped of spaces and any scheme/path a dashboard paste may include.
+def _env_hosts(name):
+    hosts = []
+    for raw in os.environ.get(name, "").split(","):
+        host = raw.strip().lower()
+        for scheme in ("https://", "http://"):
+            if host.startswith(scheme):
+                host = host[len(scheme):]
+        host = host.split("/")[0].strip()
+        if host and host not in hosts:
+            hosts.append(host)
+    return hosts
+
+ALLOWED_HOSTS = _env_hosts("ALLOWED_HOSTS")
+for _host in ("localhost", "127.0.0.1", ".onrender.com",
+              os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()):
+    if _host and _host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_host)
+
+def _env_origins(name):
+    origins = []
+    for raw in os.environ.get(name, "").split(","):
+        origin = raw.strip().rstrip("/")
+        if origin and "://" not in origin:
+            origin = "https://" + origin
+        if origin and origin not in origins:
+            origins.append(origin)
+    return origins
+
+CSRF_TRUSTED_ORIGINS = _env_origins("CSRF_TRUSTED_ORIGINS")
+for _origin in ("https://*.onrender.com",):
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip().lower()
+if _render_host and f"https://{_render_host}" not in CSRF_TRUSTED_ORIGINS:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
 INSTALLED_APPS = ["django.contrib.admin","django.contrib.auth","django.contrib.contenttypes","django.contrib.sessions","django.contrib.messages","django.contrib.staticfiles","core"]
 MIDDLEWARE = ["django.middleware.gzip.GZipMiddleware","django.middleware.security.SecurityMiddleware","whitenoise.middleware.WhiteNoiseMiddleware","django.contrib.sessions.middleware.SessionMiddleware","django.middleware.common.CommonMiddleware","django.middleware.csrf.CsrfViewMiddleware","django.contrib.auth.middleware.AuthenticationMiddleware","django.contrib.messages.middleware.MessageMiddleware","django.middleware.clickjacking.XFrameOptionsMiddleware"]
 ROOT_URLCONF = "akawo_backend.urls"
@@ -51,7 +91,9 @@ PAYSTACK_SECRET_KEY=os.environ.get("PAYSTACK_SECRET_KEY","")
 PAYSTACK_PUBLIC_KEY=os.environ.get("PAYSTACK_PUBLIC_KEY","")
 EMAIL_BACKEND=os.environ.get("EMAIL_BACKEND","django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL=os.environ.get("DEFAULT_FROM_EMAIL","AkawoX <no-reply@akawox.local>")
+# Render terminates TLS at its proxy and forwards the original scheme/host.
 SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO","https")
+USE_X_FORWARDED_HOST=True
 if not DEBUG:
     SESSION_COOKIE_SECURE=True; CSRF_COOKIE_SECURE=True
 

@@ -615,7 +615,7 @@ class LoadingSpeedTests(TestCase):
         self.assertIn("prefetch",js)                   # hover/touch prefetch
         r=self.client.get(reverse("dashboard"))
         self.assertContains(r,"akawox-splash")         # inline pre-paint skip in base
-        self.assertContains(r,"?v=20261229v11")
+        self.assertContains(r,"?v=20261229v12")
     def test_query_ceilings_stay_flat(self):
         # v9 measured: dashboard 45, wallet 67, group 187 queries (10 members).
         # Ceilings below keep generous headroom while locking out N+1 regressions.
@@ -662,3 +662,51 @@ class RenderDeployPinTests(TestCase):
         # version that forces a source build on the pinned interpreter.
         self.assertIn("Pillow==11.2.1", req)
         self.assertIn("Django==5.2.3", req)
+
+
+class RenderHostTests(TestCase):
+    """v12: live Render host returned HTTP 400 (DisallowedHost). Env vars
+    must add to, never replace, the Render/localhost defaults."""
+    def test_render_host_defaults_always_allowed(self):
+        from django.conf import settings
+        self.assertIn(".onrender.com", settings.ALLOWED_HOSTS)
+        self.assertIn("localhost", settings.ALLOWED_HOSTS)
+        self.assertIn("127.0.0.1", settings.ALLOWED_HOSTS)
+        self.assertIn("https://*.onrender.com", settings.CSRF_TRUSTED_ORIGINS)
+        self.assertEqual(settings.SECURE_PROXY_SSL_HEADER,
+                         ("HTTP_X_FORWARDED_PROTO", "https"))
+        self.assertTrue(settings.USE_X_FORWARDED_HOST)
+    def test_production_render_host_serves_homepage(self):
+        from django.conf import settings
+        from django.test import override_settings
+        # Exact production conditions: DEBUG off, secure cookies, the real
+        # live hostname, HTTPS via Render's forwarded-proto header.
+        with override_settings(DEBUG=False, ALLOWED_HOSTS=settings.ALLOWED_HOSTS,
+                               SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True):
+            r = self.client.get("/", HTTP_HOST="akawox.onrender.com",
+                                HTTP_X_FORWARDED_PROTO="https",
+                                HTTP_X_FORWARDED_HOST="akawox.onrender.com")
+        self.assertEqual(r.status_code, 200)
+    def test_dashboard_env_cannot_lock_out_render_host(self):
+        # Reload settings with a hostile/typo'd dashboard env: a single
+        # custom host with scheme+spaces, and RENDER_EXTERNAL_HOSTNAME set.
+        import importlib, os
+        from unittest import mock
+        import akawo_backend.settings as proj_settings
+        env = {"ALLOWED_HOSTS": " https://example.com , custom.test ",
+               "CSRF_TRUSTED_ORIGINS": "example.com",
+               "RENDER_EXTERNAL_HOSTNAME": "akawox.onrender.com",
+               "RENDER": "1"}
+        try:
+            with mock.patch.dict(os.environ, env):
+                importlib.reload(proj_settings)
+                self.assertIn("example.com", proj_settings.ALLOWED_HOSTS)
+                self.assertIn("custom.test", proj_settings.ALLOWED_HOSTS)
+                self.assertIn(".onrender.com", proj_settings.ALLOWED_HOSTS)
+                self.assertIn("akawox.onrender.com", proj_settings.ALLOWED_HOSTS)
+                self.assertIn("https://example.com", proj_settings.CSRF_TRUSTED_ORIGINS)
+                self.assertIn("https://*.onrender.com", proj_settings.CSRF_TRUSTED_ORIGINS)
+                self.assertIn("https://akawox.onrender.com",
+                              proj_settings.CSRF_TRUSTED_ORIGINS)
+        finally:
+            importlib.reload(proj_settings)  # restore real settings module

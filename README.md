@@ -139,3 +139,14 @@ Redeploy: extract over the project, `git add .`, commit, push — Render
 rebuilds automatically on Python 3.13.5. If a PYTHON_VERSION env var was
 set manually in the Render dashboard, set it to 3.13.5 or delete it (the
 dashboard env var takes precedence over .python-version).
+
+## v12 Render 400 fix (2026-12-29)
+Deploy succeeded but `https://akawox.onrender.com/` returned HTTP 400
+(DisallowedHost): a dashboard-set `ALLOWED_HOSTS` env var replaced the
+defaults instead of adding to them. Settings now always allow localhost,
+`.onrender.com`, and Render's `RENDER_EXTERNAL_HOSTNAME`, and always trust
+`https://*.onrender.com` (+ the external hostname) for CSRF; env values only
+add more. `SECURE_PROXY_SSL_HEADER` + `USE_X_FORWARDED_HOST` handle Render's
+TLS proxy. Redeploy: extract over the project, `git add .`, commit, push.
+Optionally delete any `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` env vars set
+manually in the Render dashboard — they are no longer needed.
